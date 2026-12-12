@@ -44,7 +44,7 @@ button,input,select{font:inherit;color:inherit}
 .appbar h1{font-size:17px;font-weight:900;white-space:nowrap}
 .appbar .st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid currentColor;white-space:nowrap;margin-left:auto}
 .tabbar{flex:none;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabbar div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 9px;font-size:11px;font-weight:700;color:var(--muted);text-decoration:none}
 .tabbar a[aria-current="page"]{color:var(--accent)}
 .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -189,6 +189,31 @@ td:last-child,th:last-child{padding-right:12px}
 .why{padding:9px 12px;font-size:13px;border-top:1px solid var(--line)}
 .empty{padding:12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 </style>
+<style>
+.rlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.ritem{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:0;border-top:1px solid var(--line);background:var(--surface);text-align:left;cursor:pointer;width:100%}
+.ritem:first-child{border-top:0}
+.ritem:hover{background:var(--soft)}
+.ritem .rk{font-family:var(--f-num);font-weight:700;font-size:18px;color:var(--muted);text-align:center}
+.ritem .nm{display:flex;flex-direction:column;min-width:0}
+.ritem .nm b{font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ritem .nm small{font-size:12px;color:var(--muted)}
+.ritem .val{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.ritem .val b{font-family:var(--f-num);font-size:22px;line-height:1}
+.ritem .val small{font-size:11px;color:var(--muted);white-space:nowrap}
+.tag{font-size:11px;font-weight:900;padding:1px 8px;border-radius:99px;color:#fff;background:var(--muted)}
+.tag.solid{background:var(--solid)}.tag.rough{background:var(--rough)}
+</style>
+<section id="s-rank" aria-labelledby="h-r" hidden>
+  <div class="pick-head"><h2 id="h-r">今日のレース一覧</h2><span class="muted" id="rankInfo"></span></div>
+  <div class="seg" id="rankMode" role="group" aria-label="並べ方">
+    <button type="button" data-mode="solid" aria-pressed="true">堅いレース順</button>
+    <button type="button" data-mode="rough" aria-pressed="false">万舟狙い順</button>
+  </div>
+  <p class="muted" id="rankNote" style="margin:0"></p>
+  <div class="rlist" id="rankList"></div>
+</section>
+
 <section id="s-bets" aria-labelledby="h-b" hidden>
   <h2 id="h-b">買い目と資金配分</h2>
   <div class="tabs" id="tabs">
@@ -227,6 +252,7 @@ td:last-child,th:last-child{padding-right:12px}
   <a href="#input" data-go="input"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg>出走表</a>
   <a href="#verdict" data-go="verdict"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0M12 17l4-6"/></svg>判定</a>
   <a href="#bets" data-go="bets"><svg viewBox="0 0 24 24"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM10 7v12"/></svg>買い目</a>
+  <a href="#rank" data-go="rank"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>一覧</a>
 </div></nav>
 
 <script>
@@ -384,12 +410,13 @@ function render(){
 }
 
 buildInputs();fillInputs();render();
-var SCREENS=['input','verdict','bets'];
+var SCREENS=['input','verdict','bets','rank'];
 function go(name,setHash){
   if(SCREENS.indexOf(name)<0)name='input';
   SCREENS.forEach(function(s){$('s-'+s).hidden=s!=name});$('s-pick').hidden=name!='input';
   document.querySelectorAll('.tabbar a').forEach(function(a){if(a.dataset.go==name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('main').scrollTop=0;
+  if(name=='rank'&&typeof drawRank=='function')drawRank();
   if(setHash){try{if(location.hash!='#'+name)location.hash=name}catch(e){}}
 }
 document.addEventListener('click',function(e){var t=e.target.closest('[data-go]');if(t){e.preventDefault();go(t.dataset.go,true)}});
@@ -442,7 +469,7 @@ function drawPick(note){
   if(PK.day>=days.length)PK.day=0;
   if(PK.init!==1){PK.init=1;days.forEach(function(d,i){if(d.date==t.ymd)PK.day=i});
     if(S.pick){days.forEach(function(d,i){if(d.date==S.pick.date){PK.day=i;PK.jcd=S.pick.jcd}})}}
-  var day=days[PK.day];
+  var day=days[PK.day];day.venues.sort(function(a,b){return a.jcd-b.jcd});
   if(!day.venues.some(function(v){return v.jcd==PK.jcd}))PK.jcd=day.venues.length?day.venues[0].jcd:null;
   var up=RACES.updated?RACES.updated.slice(5,16).replace('-','/').replace('T',' '):'';
   info.textContent=note||(up?up+' 更新':'');
@@ -456,6 +483,7 @@ function drawPick(note){
     var sel=S.pick&&S.pick.date==day.date&&S.pick.jcd==ven.jcd&&S.pick.no==r.no,past=isToday&&r.close&&r.close<t.hm;
     return'<button type="button" class="rchip'+(past?' past':'')+'" data-no="'+r.no+'" aria-pressed="'+!!sel+'"><b>'+r.no+'R</b><small>'+esc(r.close||'')+'</small></button>'}).join('');
   $('pickMsg').textContent='レースを押すと、選手・勝率・モーター・平均STが自動で入り、予想が出ます。'+(isToday?'薄い色は締切を過ぎたレースです。':'');
+  drawRank();
 }
 function pickRace(no){
   var day=RACES.days[PK.day],ven=day.venues.filter(function(v){return v.jcd==PK.jcd})[0];if(!ven)return;
@@ -465,6 +493,39 @@ function pickRace(no){
   S.pick={date:day.date,jcd:ven.jcd,no:r.no,title:r.title,close:r.close};S.sample=false;S.edited=false;
   fillInputs();save();render();drawPick();go('verdict',true);
 }
+var RMODE='solid',RCACHE={key:null,rows:null};
+function rankRows(){
+  var day=RACES.days[PK.day],key=RACES.updated+'|'+day.date;
+  if(RCACHE.key==key)return RCACHE.rows;
+  var rows=[];
+  day.venues.forEach(function(v){var in1=55;VENUES.forEach(function(x){if(x[0]==v.name)in1=x[1]});
+    v.races.forEach(function(r){
+      var R=predict(r.boats.map(function(b){return{w:b.w,l:b.l,m:b.m,st:b.st,ex:null}}),in1),p=R.M.p,fav=0;
+      p.forEach(function(x,i){if(x>p[fav])fav=i});
+      rows.push({jcd:v.jcd,venue:v.name,no:r.no,close:r.close,title:r.title,fav:fav,fp:p[fav],man:manshuProb(R.C.tri),top:R.C.tri[0]});
+    })});
+  RCACHE={key:key,rows:rows};return rows;
+}
+function drawRank(){
+  if(!RACES){$('rankList').innerHTML='';$('rankInfo').textContent='';$('rankNote').textContent='番組表データがまだありません。';return}
+  var day=RACES.days[PK.day],t=jstNow(),isToday=day.date==t.ymd;
+  $('h-r').textContent=(isToday?'今日':/^明日/.test(dayLabel(day.date))?'明日':dayLabel(day.date))+'のレース一覧';
+  var rows=rankRows().filter(function(r){return!(isToday&&r.close&&r.close<t.hm)});
+  rows=rows.slice().sort(RMODE=='solid'?function(a,b){return b.fp-a.fp}:function(a,b){return b.man-a.man});
+  var all=rows.length;rows=rows.slice(0,15);
+  document.querySelectorAll('#rankMode button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.mode==RMODE)});
+  $('rankInfo').textContent=dayLabel(day.date);
+  $('rankNote').textContent=(RMODE=='solid'?'本命の1着率が高い順です。':'3連単100倍以上で決まる確率が高い順です。')+(isToday?'締切前の'+all+'レースから上位15件。':'全'+all+'レースから上位15件。')+'押すとそのレースの予想を開きます。展示タイムは入っていない状態での判定です。';
+  if(!rows.length){$('rankList').innerHTML='<div class="empty" style="border-top:0">締切前のレースがありません。</div>';return}
+  $('rankList').innerHTML=rows.map(function(r,i){
+    var cls=r.fp>=.6?'solid':r.fp>=.45?'':'rough',lab=r.fp>=.6?'堅い':r.fp>=.45?'標準':'荒れそう';
+    var val=RMODE=='solid'?'<b>'+pct(r.fp)+'</b><small>'+(r.fav+1)+'号艇の1着率</small>':'<b>'+pct(r.man)+'</b><small>万舟になる確率</small>';
+    return'<button type="button" class="ritem" data-jcd="'+r.jcd+'" data-no="'+r.no+'"><span class="rk">'+(i+1)+'</span><span class="nm"><b>'+esc(r.venue)+' '+r.no+'R <span class="tag '+cls+'">'+lab+'</span></b><small>'+esc(r.close?'締切 '+r.close:'')+'　本命 '+r.top.k.map(function(x){return x+1}).join('-')+'</small></span><span class="val">'+val+'</span></button>'}).join('');
+}
+$('s-rank').addEventListener('click',function(e){
+  var m=e.target.closest('[data-mode]');if(m){RMODE=m.dataset.mode;drawRank();return}
+  var b=e.target.closest('.ritem');if(b&&RACES){PK.jcd=+b.dataset.jcd;pickRace(+b.dataset.no)}
+});
 $('s-pick').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b||!RACES)return;
   if(b.dataset.day!=null){PK.day=+b.dataset.day;PK.jcd=null;drawPick()}
