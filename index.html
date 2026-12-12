@@ -77,9 +77,35 @@ button,input,select{font:inherit;color:inherit}
 .btn.primary:hover{color:var(--accent-ink);opacity:.9}
 .btn[disabled]{opacity:.5;cursor:default}
 </style>
+<style>
+.pick-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.seg button,.vchip,.rchip{border:1px solid var(--line);background:var(--soft);border-radius:8px;cursor:pointer;font-weight:700}
+.seg button{height:40px}
+.seg button[aria-pressed="true"],.vchip[aria-pressed="true"],.rchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vchip{height:40px;font-size:14px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;height:54px;line-height:1.2}
+.rchip b{font-family:var(--f-num);font-size:19px}
+.rchip small{font-size:11px;font-weight:500;opacity:.85}
+.rchip.past{opacity:.45}
+.sub{font-size:12px;color:var(--muted);font-weight:700}
+@media (max-width:380px){.vgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section id="s-pick" aria-labelledby="h-pick">
+  <div class="pick-head"><h2 id="h-pick">レースを選ぶ</h2><span class="muted" id="dataInfo">番組表を読み込み中…</span></div>
+  <div class="seg" id="dayTabs" role="group" aria-label="日付"></div>
+  <div class="sub">レース場</div>
+  <div class="vgrid" id="venueChips"></div>
+  <div class="sub" id="raceSub">レース</div>
+  <div class="rgrid" id="raceChips"></div>
+  <p class="muted" id="pickMsg" style="margin:0">レースを押すと、選手・勝率・モーター・平均STが自動で入り、予想が出ます。</p>
+</section>
+
 <section id="s-input" aria-labelledby="h-in">
   <div class="head">
-    <h2 id="h-in">出走表を入力</h2>
+    <h2 id="h-in">出走表（手で直す・展示タイム）</h2>
     <div class="row" style="gap:8px">
       <span class="badge" id="sampleBadge">サンプル入力中</span>
       <button class="btn" id="clearBtn" type="button">全部消す</button>
@@ -119,6 +145,7 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <section id="s-verdict" aria-labelledby="h-v" hidden>
   <h2 id="h-v">レースの判定</h2>
+  <p id="raceLabel" class="muted" style="margin:-8px 0 0" hidden></p>
   <div class="verdict">
     <span class="pill" id="pill"></span>
     <span id="advice" style="flex:1 1 200px;font-size:14px"></span>
@@ -352,14 +379,15 @@ function render(){
   $('anaBody').innerHTML=aA.length?tableFor(aA,T.sep)+(aA.length<ana.length?'<div class="empty">予算が足りないため、確率の高い'+aA.length+'点に絞りました。</div>':(ana.length<nA?'<div class="empty">推定'+T.th+'倍以上の目は'+ana.length+'点だけでした。</div>':'')):
     '<div class="empty">'+(ana.length?'穴に回す予算がありません。予算か配分を見直してください。':'このレースには推定'+T.th+'倍以上の目が見当たりません。')+'</div>';
   $('sampleBadge').hidden=!S.sample;
-  $('barStatus').textContent=pill.textContent;
+  $('barStatus').textContent=(S.pick&&!S.edited?S.venue+S.pick.no+'R・':'')+pill.textContent;
+  var rl=$('raceLabel');if(S.pick){rl.hidden=false;rl.textContent=S.venue+' '+S.pick.no+'R '+(S.pick.title||'')+(S.pick.close?'　締切 '+S.pick.close:'')+(S.boats.some(function(b){return b.ex!=null})?'':'　（展示タイムを入れると精度が上がります）')}else rl.hidden=true;
 }
 
 buildInputs();fillInputs();render();
 var SCREENS=['input','verdict','bets'];
 function go(name,setHash){
   if(SCREENS.indexOf(name)<0)name='input';
-  SCREENS.forEach(function(s){$('s-'+s).hidden=s!=name});
+  SCREENS.forEach(function(s){$('s-'+s).hidden=s!=name});$('s-pick').hidden=name!='input';
   document.querySelectorAll('.tabbar a').forEach(function(a){if(a.dataset.go==name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('main').scrollTop=0;
   if(setHash){try{if(location.hash!='#'+name)location.hash=name}catch(e){}}
@@ -370,7 +398,7 @@ go(location.hash.slice(1));
 
 document.addEventListener('input',function(e){
   var id=e.target.id,m=/^b(\d)-(\w+)$/.exec(id);
-  if(m){var b=S.boats[+m[1]];if(m[2]=='name')b.name=e.target.value;else b[m[2]]=numOrNull(e.target.value);S.sample=false}
+  if(m){var b=S.boats[+m[1]];if(m[2]=='name')b.name=e.target.value;else b[m[2]]=numOrNull(e.target.value);S.sample=false;if(m[2]!='ex')S.edited=true}
   else if(id=='in1')S.in1=numOrNull(e.target.value);
   else if(id=='budget')S.budget=numOrNull(e.target.value);
   else if(id=='ratio')S.ratio=+e.target.value;
@@ -381,7 +409,70 @@ $('venue').addEventListener('change',function(e){S.venue=e.target.value;VENUES.f
 $('tabs').addEventListener('click',function(e){var t=e.target.dataset.t;if(t){S.type=t;save();render()}});
 function stepper(id,idx,d){$(id).addEventListener('click',function(){var n=S.n[S.type];n[idx]=Math.min(12,Math.max(1,n[idx]+d));save();render()})}
 stepper('honMinus',0,-1);stepper('honPlus',0,1);stepper('anaMinus',1,-1);stepper('anaPlus',1,1);
-$('clearBtn').addEventListener('click',function(){var keep={venue:S.venue,in1:S.in1,budget:S.budget,ratio:S.ratio,type:S.type,n:S.n};S=fresh(false);Object.keys(keep).forEach(function(k){S[k]=keep[k]});fillInputs();save();render()});
+$('clearBtn').addEventListener('click',function(){var keep={venue:S.venue,in1:S.in1,budget:S.budget,ratio:S.ratio,type:S.type,n:S.n};S=fresh(false);S.pick=null;Object.keys(keep).forEach(function(k){S[k]=keep[k]});fillInputs();save();render()});
+/* ---------- 番組表データ ---------- */
+var RACES=null,PK={day:0,jcd:null},DKEY='funaken-races-v1';
+function jstNow(){var d=new Date(Date.now()+9*3600e3);return{ymd:d.toISOString().slice(0,10).replace(/-/g,''),hm:d.toISOString().slice(11,16)}}
+function dataUrls(){
+  var u=[];try{var host=location.hostname,seg=location.pathname.split('/').filter(Boolean);
+    if(/\.github\.io$/.test(host)&&seg.length)u.push('https://raw.githubusercontent.com/'+host.split('.')[0]+'/'+seg[0]+'/main/data/races.json?t='+Math.floor(Date.now()/60000))}catch(e){}
+  u.push('data/races.json?t='+Math.floor(Date.now()/60000));return u;
+}
+function loadRaces(){
+  var urls=dataUrls();
+  (function next(i){
+    if(i>=urls.length){
+      try{var c=JSON.parse(localStorage.getItem(DKEY));if(c&&c.days){RACES=c;drawPick('保存済みの番組表を表示しています（最新を取得できませんでした）');return}}catch(e){}
+      RACES=null;drawPick();return;
+    }
+    fetch(urls[i],{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+      if(!d||!d.days||!d.days.length)throw 0;RACES=d;try{localStorage.setItem(DKEY,JSON.stringify(d))}catch(e){}drawPick();
+    }).catch(function(){next(i+1)});
+  })(0);
+}
+function dayLabel(ymd){var t=jstNow().ymd,md=(+ymd.slice(4,6))+'/'+(+ymd.slice(6,8));
+  var tom=new Date(Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8)+1)).toISOString().slice(0,10).replace(/-/g,'');
+  return(ymd==t?'今日 ':ymd==tom?'明日 ':'')+md}
+function drawPick(note){
+  var info=$('dataInfo');
+  if(!RACES){info.textContent='';$('dayTabs').innerHTML='';$('venueChips').innerHTML='';$('raceChips').innerHTML='';$('raceSub').hidden=true;
+    $('pickMsg').textContent='番組表データがまだありません。毎朝の自動更新が動くと、ここでレースを選べるようになります。それまでは下の欄に手で入れてください。';return}
+  $('raceSub').hidden=false;
+  var t=jstNow(),days=RACES.days;
+  if(PK.day>=days.length)PK.day=0;
+  if(PK.init!==1){PK.init=1;days.forEach(function(d,i){if(d.date==t.ymd)PK.day=i});
+    if(S.pick){days.forEach(function(d,i){if(d.date==S.pick.date){PK.day=i;PK.jcd=S.pick.jcd}})}}
+  var day=days[PK.day];
+  if(!day.venues.some(function(v){return v.jcd==PK.jcd}))PK.jcd=day.venues.length?day.venues[0].jcd:null;
+  var up=RACES.updated?RACES.updated.slice(5,16).replace('-','/').replace('T',' '):'';
+  info.textContent=note||(up?up+' 更新':'');
+  $('dayTabs').innerHTML=days.map(function(d,i){return'<button type="button" data-day="'+i+'" aria-pressed="'+(i==PK.day)+'">'+esc(dayLabel(d.date))+'</button>'}).join('');
+  $('venueChips').innerHTML=day.venues.map(function(v){return'<button type="button" class="vchip" data-jcd="'+v.jcd+'" aria-pressed="'+(v.jcd==PK.jcd)+'">'+esc(v.name)+'</button>'}).join('');
+  var ven=day.venues.filter(function(v){return v.jcd==PK.jcd})[0];
+  if(!ven){$('raceChips').innerHTML='';$('pickMsg').textContent='この日の番組表に開催場がありません。';return}
+  $('raceSub').textContent=ven.name+(ven.day?'　第'+ven.day+'日':'');
+  var isToday=day.date==t.ymd;
+  $('raceChips').innerHTML=ven.races.map(function(r){
+    var sel=S.pick&&S.pick.date==day.date&&S.pick.jcd==ven.jcd&&S.pick.no==r.no,past=isToday&&r.close&&r.close<t.hm;
+    return'<button type="button" class="rchip'+(past?' past':'')+'" data-no="'+r.no+'" aria-pressed="'+!!sel+'"><b>'+r.no+'R</b><small>'+esc(r.close||'')+'</small></button>'}).join('');
+  $('pickMsg').textContent='レースを押すと、選手・勝率・モーター・平均STが自動で入り、予想が出ます。'+(isToday?'薄い色は締切を過ぎたレースです。':'');
+}
+function pickRace(no){
+  var day=RACES.days[PK.day],ven=day.venues.filter(function(v){return v.jcd==PK.jcd})[0];if(!ven)return;
+  var r=ven.races.filter(function(x){return x.no==no})[0];if(!r)return;
+  S.boats=r.boats.map(function(b){return{name:b.name,w:b.w,l:b.l,m:b.m,st:b.st==null?null:b.st,ex:null}});
+  S.venue=ven.name;VENUES.forEach(function(v){if(v[0]==S.venue)S.in1=v[1]});
+  S.pick={date:day.date,jcd:ven.jcd,no:r.no,title:r.title,close:r.close};S.sample=false;S.edited=false;
+  fillInputs();save();render();drawPick();go('verdict',true);
+}
+$('s-pick').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b||!RACES)return;
+  if(b.dataset.day!=null){PK.day=+b.dataset.day;PK.jcd=null;drawPick()}
+  else if(b.dataset.jcd){PK.jcd=+b.dataset.jcd;drawPick()}
+  else if(b.dataset.no){pickRace(+b.dataset.no)}
+});
+loadRaces();
+document.addEventListener('visibilitychange',function(){if(!document.hidden)loadRaces()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
