@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="舟券予想">
+<meta name="theme-color" content="#0b6f8c">
+<title>舟券予想ボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 設計: 上から「入力 → 判定 → 買い目と配分」の1カラム。枠番色は競艇の慣例色、アクセントは水面の青緑。 */
+:root{--bg:#eaf0f2;--surface:#ffffff;--ink:#13222c;--muted:#566974;--line:#cfd9de;--accent:#0b6f8c;--accent-ink:#ffffff;--solid:#1c7a4c;--rough:#c2440e;--soft:#f3f7f8;
+--f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;--f-num:"Barlow Semi Condensed","Zen Kaku Gothic New",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e161b;--surface:#17222a;--ink:#e5edf1;--muted:#93a4ae;--line:#2b3a44;--accent:#4db4d3;--accent-ink:#06222c;--solid:#4cc38a;--rough:#ff8a4c;--soft:#1d2a33}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e161b;--surface:#17222a;--ink:#e5edf1;--muted:#93a4ae;--line:#2b3a44;--accent:#4db4d3;--accent-ink:#06222c;--solid:#4cc38a;--rough:#ff8a4c;--soft:#1d2a33}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 28px;display:flex;flex-direction:column;gap:16px}
+section[hidden]{display:none}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.3}
+h2{font-size:17px;font-weight:900}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted);font-size:13px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lane{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;border:1px solid var(--line);font-family:var(--f-num);font-weight:700;font-size:16px;flex:none}
+.l1{background:#fff;color:#111}.l2{background:#16181a;color:#fff}.l3{background:#d7263d;color:#fff}.l4{background:#1d5fd1;color:#fff}.l5{background:#f4c900;color:#111}.l6{background:#1f9d55;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.appbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:env(safe-area-inset-top) 16px 0;min-height:calc(52px + env(safe-area-inset-top));background:var(--accent);color:var(--accent-ink);--claude-color:var(--accent-ink);--claude-background:var(--accent)}
+.appbar h1{font-size:17px;font-weight:900;white-space:nowrap}
+.appbar .st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid currentColor;white-space:nowrap;margin-left:auto}
+.tabbar{flex:none;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 9px;font-size:11px;font-weight:700;color:var(--muted);text-decoration:none}
+.tabbar a[aria-current="page"]{color:var(--accent)}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.next{height:50px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:16px;cursor:pointer}
+</style>
+<header class="appbar">
+  <h1>舟券予想ボード</h1>
+  <span class="st" id="barStatus"></span>
+</header>
+<main id="main"><div class="wrap">
+
+
+<style>
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field label{font-size:12px;color:var(--muted);font-weight:500}
+.field input,.field select{height:40px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--soft);width:100%}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--soft);border:1px dashed var(--muted);color:var(--muted)}
+.btn{height:36px;padding:0 14px;border-radius:7px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.boat{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.boat-top{display:flex;gap:10px;align-items:center}
+.boat-top input{flex:1;min-width:0;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--soft)}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.grid5 input{padding:0 6px;text-align:center;font-family:var(--f-num);font-size:16px}
+@media (max-width:480px){.grid5{grid-template-columns:repeat(3,1fr)}}
+.scan{display:flex;flex-direction:column;gap:8px;background:var(--soft);border-radius:8px;padding:12px}
+.btn.primary{height:46px;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:16px}
+.btn.primary:hover{color:var(--accent-ink);opacity:.9}
+.btn[disabled]{opacity:.5;cursor:default}
+</style>
+<section id="s-input" aria-labelledby="h-in">
+  <div class="head">
+    <h2 id="h-in">出走表を入力</h2>
+    <div class="row" style="gap:8px">
+      <span class="badge" id="sampleBadge">サンプル入力中</span>
+      <button class="btn" id="clearBtn" type="button">全部消す</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="field" style="flex:1 1 140px">
+      <label for="venue">レース場</label>
+      <select id="venue"></select>
+    </div>
+    <div class="field" style="flex:1 1 140px">
+      <label for="in1">1コース1着率（%・目安）</label>
+      <input id="in1" class="num" type="number" inputmode="decimal" min="20" max="85" step="1">
+    </div>
+  </div>
+  <p class="muted" style="margin:0">進入は枠なりを前提にしています。空欄の項目は6艇の平均として扱います。1コース1着率はレース場を選ぶと目安が入り、手で直せます。</p>
+  <div id="boats"></div>
+  <button class="next" type="button" data-go="verdict">予想を見る</button>
+</section>
+
+<style>
+.verdict{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pill{font-weight:900;font-size:18px;padding:4px 16px;border-radius:99px;color:#fff;background:var(--muted)}
+.pill.solid{background:var(--solid)}.pill.rough{background:var(--rough)}
+:root[data-theme="dark"] .pill{color:#0e161b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill{color:#0e161b}}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.meter{background:var(--soft);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.meter b{font-family:var(--f-num);font-size:30px;line-height:1.1}
+.meter small{color:var(--muted);font-size:12px}
+.track{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.wins{display:flex;flex-direction:column;gap:7px}
+.win{display:grid;grid-template-columns:26px minmax(0,5.5em) 1fr 3.2em;gap:8px;align-items:center}
+.win .nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win .pc{text-align:right;font-family:var(--f-num);font-weight:700;font-size:16px}
+</style>
+<section id="s-verdict" aria-labelledby="h-v" hidden>
+  <h2 id="h-v">レースの判定</h2>
+  <div class="verdict">
+    <span class="pill" id="pill"></span>
+    <span id="advice" style="flex:1 1 200px;font-size:14px"></span>
+  </div>
+  <ul id="reasons" class="muted" style="margin:0;padding-left:1.2em"></ul>
+  <div class="meters">
+    <div class="meter"><small>本命の1着率</small><b id="mFav"></b><div class="track"><i id="mFavBar"></i></div></div>
+    <div class="meter"><small>万舟になる確率（3連単100倍以上）</small><b id="mMan"></b><div class="track"><i id="mManBar" style="background:var(--rough)"></i></div></div>
+  </div>
+  <div>
+    <div class="muted" style="margin-bottom:6px">各艇の1着率</div>
+    <div class="wins" id="wins"></div>
+  </div>
+  <button class="next" type="button" data-go="bets">買い目を見る</button>
+</section>
+
+<style>
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tab{height:40px;border-radius:7px;border:1px solid var(--line);background:var(--soft);font-weight:700;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.split{display:flex;flex-direction:column;gap:4px}
+.split input[type=range]{width:100%;accent-color:var(--accent)}
+.group{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.group.hon{border-left:5px solid var(--solid)}.group.ana{border-left:5px solid var(--rough)}
+.g-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--soft);flex-wrap:wrap}
+.g-head h3{font-size:15px;font-weight:900}
+.step{display:flex;align-items:center;gap:6px;font-size:13px}
+.step button{width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer;font-size:16px}
+.step b{font-family:var(--f-num);font-size:17px;min-width:1.4em;text-align:center}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;font-weight:500;color:var(--muted);text-align:right;padding:6px 8px}
+th:first-child,td:first-child{text-align:left;padding-left:12px}
+td{padding:7px 8px;border-top:1px solid var(--line);text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:16px;white-space:nowrap}
+td:last-child,th:last-child{padding-right:12px}
+.combo{display:inline-flex;align-items:center;gap:3px}
+.combo .lane{width:23px;height:23px;font-size:14px}
+.combo s{text-decoration:none;color:var(--muted);font-size:12px}
+.stake{font-weight:700}
+.g-foot{padding:9px 12px;border-top:1px solid var(--line);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.g-foot b{font-family:var(--f-num);font-size:16px}
+.why{padding:9px 12px;font-size:13px;border-top:1px solid var(--line)}
+.empty{padding:12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+</style>
+<section id="s-bets" aria-labelledby="h-b" hidden>
+  <h2 id="h-b">買い目と資金配分</h2>
+  <div class="tabs" id="tabs">
+    <button class="tab" type="button" data-t="tri">3連単</button>
+    <button class="tab" type="button" data-t="trio">3連複</button>
+    <button class="tab" type="button" data-t="ex">2連単</button>
+    <button class="tab" type="button" data-t="quin">2連複</button>
+  </div>
+  <div class="row">
+    <div class="field" style="flex:0 1 130px">
+      <label for="budget">予算（円）</label>
+      <input id="budget" class="num" type="number" inputmode="numeric" min="100" step="100">
+    </div>
+    <div class="split" style="flex:1 1 200px">
+      <label for="ratio" class="muted" id="ratioLabel"></label>
+      <input id="ratio" type="range" min="0" max="100" step="10">
+    </div>
+  </div>
+  <div class="group hon">
+    <div class="g-head"><h3>本命（堅い買い目）</h3>
+      <div class="step"><button type="button" id="honMinus" aria-label="本命の点数を減らす">−</button><b id="honN"></b>点<button type="button" id="honPlus" aria-label="本命の点数を増やす">＋</button></div></div>
+    <div id="honBody"></div>
+  </div>
+  <div class="group ana">
+    <div class="g-head"><h3 id="anaTitle"></h3>
+      <div class="step"><button type="button" id="anaMinus" aria-label="穴の点数を減らす">−</button><b id="anaN"></b>点<button type="button" id="anaPlus" aria-label="穴の点数を増やす">＋</button></div></div>
+    <div id="anaWhy" class="why"></div>
+    <div id="anaBody"></div>
+  </div>
+  <p class="muted" style="margin:0">推定オッズは枠と勝率だけで人気を見積もった目安（控除率25%）で、実際のオッズとは違います。確率のほうはST・展示・モーターと展開の連動まで入れているので、その差が狙い目になります。購入額は、どの目が当たっても払戻が近くなるように100円単位で割り振っています。</p>
+</section>
+
+<p class="muted" style="margin:0">この予想は入力した数字からの統計的な目安で、的中を保証するものではありません。舟券の購入は20歳から、無理のない金額で。</p>
+</div></main>
+<nav class="tabbar" aria-label="画面の切り替え"><div>
+  <a href="#input" data-go="input"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg>出走表</a>
+  <a href="#verdict" data-go="verdict"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0M12 17l4-6"/></svg>判定</a>
+  <a href="#bets" data-go="bets"><svg viewBox="0 0 24 24"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM10 7v12"/></svg>買い目</a>
+</div></nav>
+
+<script>
+/*CALC-START*/
+var NAT=[.14,.125,.11,.055,.02];
+/* 展開の連動: 行=1着の艇, 列=2着に来やすさの倍率（まくった艇の外が連動し、内は潰れる） */
+var K2=[[0,1.15,1.1,1,.95,.85],[1.5,0,1,1,.9,.8],[1.2,.75,0,1.35,1.05,.9],[1.05,.7,.7,0,1.6,1.2],[1.1,.8,.8,1.1,0,1.5],[1.1,.9,.9,1,1.2,0]];
+function mean(a){var s=0,n=0;a.forEach(function(x){if(x!=null){s+=x;n++}});return n?s/n:null}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function model(boats,in1){
+  var v=clamp(in1/100,.2,.85);
+  var base=[v].concat(NAT.map(function(x){return x*(1-v)/.45}));
+  var w=boats.map(function(b){return b.w!=null&&b.l!=null?.7*b.w+.3*b.l:(b.w!=null?b.w:b.l)});
+  var m=boats.map(function(b){return b.m}),st=boats.map(function(b){return b.st}),ex=boats.map(function(b){return b.ex});
+  var mw=mean(w),mm=mean(m),me=mean(ex);
+  var cls=w.map(function(x){return x==null?0:.4*(x-mw)});
+  var ab=boats.map(function(b,i){var x=cls[i];if(m[i]!=null)x+=.012*(m[i]-mm);if(ex[i]!=null)x-=3*(ex[i]-me);return x});
+  /* スリット隊形: 自分より内側の艇（1号艇は2〜4号艇）と比べてSTがどれだけ速いか */
+  var slit=boats.map(function(b,i){if(st[i]==null)return 0;var ref=mean(i==0?st.slice(1,4):st.slice(0,i));return ref==null?0:clamp(ref-st[i],-.1,.1)});
+  /* 壁: 2号艇が3号艇より遅いと、3・4号艇のまくりが届き、1号艇が危ない */
+  var wall=st[1]!=null&&st[2]!=null?clamp(st[1]-st[2],0,.1):0;
+  function norm(s){var t=s.reduce(function(a,b){return a+b},0);return s.map(function(x){return x/t})}
+  var p=norm(base.map(function(b,i){return b*Math.exp(ab[i]+8*slit[i]+(i==0?-3*wall:(i==2||i==3?3*wall:0)))}));
+  var pub=norm(base.map(function(b,i){return b*Math.exp(cls[i])}));
+  return{p:p,pub:pub,ab:ab,base:base,slit:slit,wall:wall,st:st,ex:ex,m:m};
+}
+function build(p,g,h){
+  var tri=[],ex={},trio={},quin={};
+  for(var i=0;i<6;i++)for(var j=0;j<6;j++){if(j==i)continue;
+    var sq=0;for(var a=0;a<6;a++)if(a!=i)sq+=g(i,a);
+    var p2=p[i]*g(i,j)/sq;
+    ex[i+''+j]=p2;var kq=[i,j].sort().join('');quin[kq]=(quin[kq]||0)+p2;
+    for(var k=0;k<6;k++){if(k==i||k==j)continue;
+      var sr=0;for(var b=0;b<6;b++)if(b!=i&&b!=j)sr+=h(i,b);
+      var p3=p2*h(i,k)/sr;tri.push({k:[i,j,k],p:p3});
+      var kt=[i,j,k].sort().join('');trio[kt]=(trio[kt]||0)+p3}}
+  function arr(o){return Object.keys(o).map(function(key){return{k:key.split('').map(Number),p:o[key]}})}
+  return{tri:tri,trio:arr(trio),ex:arr(ex),quin:arr(quin)};
+}
+function predict(boats,in1){
+  var M=model(boats,in1);
+  var C=build(M.p,function(i,j){return Math.pow(M.base[j],.45)*Math.exp(.8*M.ab[j])*K2[i][j]},function(i,k){return Math.pow(M.base[k],.3)*Math.exp(.7*M.ab[k])*Math.sqrt(K2[i][k])});
+  var P=build(M.pub,function(i,j){return Math.pow(M.pub[j],.8)},function(i,k){return Math.pow(M.pub[k],.65)});
+  Object.keys(C).forEach(function(t){var mp={};P[t].forEach(function(c){mp[c.k.join('')]=c.p});
+    C[t].forEach(function(c){c.o=.75/mp[c.k.join('')]});C[t].sort(function(a,b){return b.p-a.p})});
+  return{M:M,C:C};
+}
+function manshuProb(tri){return tri.reduce(function(s,c){return s+(c.o>=100?c.p:0)},0)}
+/* 穴: 人気薄（推定オッズがしきい値以上）の目を「誰が勝つ展開か」で束ね、いちばん起こりやすい展開ひとつに絞る */
+function pickAna(list,ordered,fav,skip,th,n){
+  var cand=list.filter(function(c){return c.o>=th&&!skip[c.k.join('')]}),mass={};
+  cand.forEach(function(c){(ordered?[c.k[0]]:c.k.filter(function(x){return x!=fav})).forEach(function(a){mass[a]=(mass[a]||0)+c.p})});
+  var key=null;Object.keys(mass).forEach(function(a){if(key==null||mass[a]>mass[key])key=a});
+  if(key==null)return{picks:[],key:null};key=+key;
+  var inS=cand.filter(function(c){return ordered?c.k[0]==key:c.k.indexOf(key)>=0});
+  return{picks:inS.slice(0,n),key:key};
+}
+function allocate(list,budget){
+  var units=Math.floor(budget/100);if(units<1||!list.length)return[];
+  var use=list.slice(0,Math.min(list.length,units));
+  var sum=use.reduce(function(s,c){return s+1/c.o},0);
+  var raw=use.map(function(c){return units/c.o/sum}),u=raw.map(function(x){return Math.max(1,Math.floor(x))});
+  var tot=u.reduce(function(a,b){return a+b},0);
+  while(tot>units){var bi=0;for(var i=1;i<u.length;i++)if(u[i]>u[bi])bi=i;u[bi]--;tot--}
+  while(tot<units){var gi=0;for(var j=1;j<u.length;j++)if(raw[j]-u[j]>raw[gi]-u[gi])gi=j;u[gi]++;tot++}
+  return use.map(function(c,i){return{k:c.k,p:c.p,o:c.o,yen:u[i]*100}});
+}
+/*CALC-END*/
+
+var VENUES=[['桐生',52],['戸田',44],['江戸川',46],['平和島',46],['多摩川',54],['浜名湖',53],['蒲郡',55],['常滑',57],['津',56],['三国',54],['びわこ',52],['住之江',57],['尼崎',58],['鳴門',49],['丸亀',56],['児島',56],['宮島',58],['徳山',64],['下関',60],['若松',56],['芦屋',62],['福岡',53],['唐津',55],['大村',65]];
+var TYPES={tri:{sep:'-',th:100,h:6,a:6},trio:{sep:'=',th:30,h:3,a:3},ex:{sep:'-',th:30,h:3,a:3},quin:{sep:'=',th:20,h:2,a:2}};
+var FIELDS=[['w','全国勝率','0.01'],['l','当地勝率','0.01'],['m','モーター2連率%','0.1'],['st','平均ST','0.01'],['ex','展示タイム','0.01']];
+var SAMPLE=[['峰岸',6.85,7.10,38.5,.14,6.78],['大野',5.40,5.10,31.2,.16,6.82],['白石',6.20,5.90,44.8,.15,6.75],['黒田',5.05,4.80,29.6,.17,6.84],['森山',5.90,6.30,41.0,.15,6.79],['青柳',4.30,4.10,27.3,.19,6.88]];
+var KEY='funaken-board-v1';
+function fresh(sample){return{venue:'住之江',in1:57,budget:3000,ratio:70,type:'tri',n:{tri:[6,6],trio:[3,3],ex:[3,3],quin:[2,2]},sample:sample,
+  boats:SAMPLE.map(function(r){return sample?{name:r[0],w:r[1],l:r[2],m:r[3],st:r[4],ex:r[5]}:{name:'',w:null,l:null,m:null,st:null,ex:null}})}}
+var S;
+try{var saved=JSON.parse(localStorage.getItem(KEY));if(saved&&saved.boats&&saved.boats.length==6&&saved.n)S=saved}catch(e){}
+if(!S)S=fresh(true);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function pct(p){return(p*100).toFixed(p<.1?1:0)+'%'}
+function odds(o){return(o<10?o.toFixed(1):Math.round(o).toLocaleString())+'倍'}
+function yen(n){return Math.round(n).toLocaleString()+'円'}
+function chip(i){return'<span class="lane l'+(i+1)+'">'+(i+1)+'</span>'}
+
+function buildInputs(){
+  $('venue').innerHTML=VENUES.map(function(v){return'<option>'+v[0]+'</option>'}).join('');
+  $('boats').innerHTML=S.boats.map(function(b,i){
+    return'<div class="boat"><div class="boat-top">'+chip(i)+'<input id="b'+i+'-name" type="text" placeholder="選手名（任意）" aria-label="'+(i+1)+'号艇の選手名" maxlength="12"></div><div class="grid5">'+
+      FIELDS.map(function(f){return'<div class="field"><label for="b'+i+'-'+f[0]+'">'+f[1]+'</label><input id="b'+i+'-'+f[0]+'" type="number" inputmode="decimal" step="'+f[2]+'" min="0"></div>'}).join('')+'</div></div>'}).join('');
+}
+function fillInputs(){
+  $('venue').value=S.venue;$('in1').value=S.in1;$('budget').value=S.budget;$('ratio').value=S.ratio;
+  S.boats.forEach(function(b,i){$('b'+i+'-name').value=b.name||'';FIELDS.forEach(function(f){$('b'+i+'-'+f[0]).value=b[f[0]]==null?'':b[f[0]]})});
+}
+function numOrNull(v){if(v===''||v==null)return null;var n=parseFloat(v);return isFinite(n)?n:null}
+
+function tableFor(rows,sep){
+  var tot=0,hit=0,lo=Infinity,hi=0;
+  var h='<table><thead><tr><th>買い目</th><th>確率</th><th>推定オッズ</th><th>購入額</th></tr></thead><tbody>';
+  rows.forEach(function(r){var pay=r.yen*r.o;tot+=r.yen;hit+=r.p;lo=Math.min(lo,pay);hi=Math.max(hi,pay);
+    h+='<tr><td><span class="combo">'+r.k.map(chip).join('<s>'+sep+'</s>')+'</span></td><td>'+pct(r.p)+'</td><td>'+odds(r.o)+'</td><td class="stake">'+yen(r.yen)+'</td></tr>'});
+  h+='</tbody></table><div class="g-foot"><span>購入 <b>'+yen(tot)+'</b></span><span>当たる確率 <b>'+pct(hit)+'</b></span><span>的中時の払戻 <b>'+yen(lo)+(Math.round(hi)>Math.round(lo)?'〜'+yen(hi):'')+'</b></span></div>';
+  return h;
+}
+function topIdx(a,low){var bi=-1;a.forEach(function(x,i){if(x!=null&&(bi<0||(low?x<a[bi]:x>a[bi])))bi=i});return bi}
+function reasons(M){
+  var r=[],s=topIdx(M.st,true),e=topIdx(M.ex,true),m=topIdx(M.m,false);
+  if(M.st[1]!=null&&M.st[2]!=null)r.push(M.wall>.005?'2号艇のSTが3号艇より遅く、壁が弱い。まくりが届きやすい隊形です。':'2号艇が壁になり、1号艇は逃げやすい隊形です。');
+  if(s>=0)r.push('STは'+(s+1)+'号艇が最速。');
+  if(e>=0)r.push('展示の一番時計は'+(e+1)+'号艇。');
+  if(m>=0)r.push('モーターは'+(m+1)+'号艇が最上位。');
+  return r;
+}
+var MOVES=['1号艇のイン逃げ','2号艇の差し','3号艇のまくり','4号艇のカドまくり','5号艇のまくり差し','6号艇の大外からの一撃'];
+function scenario(key,fav,ordered,M){
+  if(!ordered)return'狙い：'+(key+1)+'号艇を穴の軸にして、人気薄との組み合わせに絞ります。';
+  if(key==fav)return'狙い：'+(key+1)+'号艇の1着はそのまま、2・3着に人気薄が入る形に絞ります。';
+  var t='狙い：'+MOVES[key]+'が決まる展開に絞ります。';
+  if(M.slit[key]>.005)t+='STが内側より'+M.slit[key].toFixed(2)+'秒速く、攻めが届く見立てです。';
+  if(key>=2&&key<5)t+='まくった外の艇が連動し、内の艇は潰れる前提で相手を選んでいます。';
+  return t;
+}
+function render(){
+  var T=TYPES[S.type],R=predict(S.boats,S.in1||55),M=R.M,p=M.p,C=R.C;
+  var fav=0;p.forEach(function(x,i){if(x>p[fav])fav=i});
+  var man=manshuProb(C.tri);
+  var pill=$('pill'),adv=$('advice');
+  if(p[fav]>=.6){pill.textContent='堅い';pill.className='pill solid';adv.textContent=(fav+1)+'号艇が抜けています。本命を厚めに、配分の目安は本命8：穴2。'}
+  else if(p[fav]>=.45){pill.textContent='標準';pill.className='pill';adv.textContent=(fav+1)+'号艇が中心ですが、2着3着は割れそうです。配分の目安は本命7：穴3。'}
+  else{pill.textContent='荒れそう';pill.className='pill rough';adv.textContent='抜けた艇がいません。堅く買うには向かず、本命は見送りも選択肢です。穴に回すなら配分の目安は本命5：穴5。'}
+  $('reasons').innerHTML=reasons(M).map(function(t){return'<li>'+t+'</li>'}).join('');
+  $('mFav').textContent=pct(p[fav]);$('mFavBar').style.width=(p[fav]*100)+'%';
+  $('mMan').textContent=pct(man);$('mManBar').style.width=(man*100)+'%';
+  $('wins').innerHTML=p.map(function(x,i){return'<div class="win">'+chip(i)+'<span class="nm">'+esc(S.boats[i].name||(i+1)+'号艇')+'</span><div class="track"><i style="width:'+(x/p[fav]*100)+'%"></i></div><span class="pc">'+pct(x)+'</span></div>'}).join('');
+
+  document.querySelectorAll('.tab').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.t==S.type)});
+  var nH=S.n[S.type][0],nA=S.n[S.type][1];
+  $('honN').textContent=nH;$('anaN').textContent=nA;
+  $('ratioLabel').textContent='配分　本命 '+S.ratio+'%：穴 '+(100-S.ratio)+'%';
+  $('anaTitle').textContent=(S.type=='tri'?'穴（万舟狙い・推定100倍以上）':'穴（高配当狙い・推定'+T.th+'倍以上）');
+  var budget=Math.max(0,Math.floor((S.budget||0)/100)*100),bH=Math.round(budget*S.ratio/10000)*100,bA=budget-bH;
+  var list=C[S.type],hon=list.slice(0,nH),honKeys={};hon.forEach(function(c){honKeys[c.k.join('')]=1});
+  var ordered=S.type=='tri'||S.type=='ex',A=pickAna(list,ordered,fav,honKeys,T.th,nA),ana=A.picks;
+  $('anaWhy').hidden=A.key==null;$('anaWhy').textContent=A.key==null?'':scenario(A.key,fav,ordered,M);
+  var aH=allocate(hon,bH),aA=allocate(ana,bA);
+  $('honBody').innerHTML=aH.length?tableFor(aH,T.sep)+(aH.length<hon.length?'<div class="empty">予算が足りないため、確率の高い'+aH.length+'点に絞りました。</div>':''):'<div class="empty">本命に回す予算がありません。予算か配分を上げてください。</div>';
+  $('anaBody').innerHTML=aA.length?tableFor(aA,T.sep)+(aA.length<ana.length?'<div class="empty">予算が足りないため、確率の高い'+aA.length+'点に絞りました。</div>':(ana.length<nA?'<div class="empty">推定'+T.th+'倍以上の目は'+ana.length+'点だけでした。</div>':'')):
+    '<div class="empty">'+(ana.length?'穴に回す予算がありません。予算か配分を見直してください。':'このレースには推定'+T.th+'倍以上の目が見当たりません。')+'</div>';
+  $('sampleBadge').hidden=!S.sample;
+  $('barStatus').textContent=pill.textContent;
+}
+
+buildInputs();fillInputs();render();
+var SCREENS=['input','verdict','bets'];
+function go(name,setHash){
+  if(SCREENS.indexOf(name)<0)name='input';
+  SCREENS.forEach(function(s){$('s-'+s).hidden=s!=name});
+  document.querySelectorAll('.tabbar a').forEach(function(a){if(a.dataset.go==name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('main').scrollTop=0;
+  if(setHash){try{if(location.hash!='#'+name)location.hash=name}catch(e){}}
+}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-go]');if(t){e.preventDefault();go(t.dataset.go,true)}});
+window.addEventListener('hashchange',function(){go(location.hash.slice(1))});
+go(location.hash.slice(1));
+
+document.addEventListener('input',function(e){
+  var id=e.target.id,m=/^b(\d)-(\w+)$/.exec(id);
+  if(m){var b=S.boats[+m[1]];if(m[2]=='name')b.name=e.target.value;else b[m[2]]=numOrNull(e.target.value);S.sample=false}
+  else if(id=='in1')S.in1=numOrNull(e.target.value);
+  else if(id=='budget')S.budget=numOrNull(e.target.value);
+  else if(id=='ratio')S.ratio=+e.target.value;
+  else return;
+  save();render();
+});
+$('venue').addEventListener('change',function(e){S.venue=e.target.value;VENUES.forEach(function(v){if(v[0]==S.venue)S.in1=v[1]});$('in1').value=S.in1;save();render()});
+$('tabs').addEventListener('click',function(e){var t=e.target.dataset.t;if(t){S.type=t;save();render()}});
+function stepper(id,idx,d){$(id).addEventListener('click',function(){var n=S.n[S.type];n[idx]=Math.min(12,Math.max(1,n[idx]+d));save();render()})}
+stepper('honMinus',0,-1);stepper('honPlus',0,1);stepper('anaMinus',1,-1);stepper('anaPlus',1,1);
+$('clearBtn').addEventListener('click',function(){var keep={venue:S.venue,in1:S.in1,budget:S.budget,ratio:S.ratio,type:S.type,n:S.n};S=fresh(false);Object.keys(keep).forEach(function(k){S[k]=keep[k]});fillInputs();save();render()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>
