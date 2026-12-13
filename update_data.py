@@ -2,7 +2,7 @@
 """舟券予想ボード用のデータ更新スクリプト。
 
 GitHub Actions から1日数回動き、ボートレース公式の公開データを読み込んで
-data/races.json を作る。
+data/races.json を作る。週に1回、貯まった結果で予想の計算式も調整する（tune.py）。
 
   番組表   : https://www1.mbrace.or.jp/od2/B/YYYYMM/bYYMMDD.lzh
   競走成績 : https://www1.mbrace.or.jp/od2/K/YYYYMM/kYYMMDD.lzh （結果の蓄積用）
@@ -309,6 +309,29 @@ def hist_from_program(day, old):
     return {"d": day["date"], "r": rows}
 
 
+def maybe_tune(now):
+    """週に1回、貯まった結果で予想の計算式を調整する（tune.py）。失敗してもデータ更新には影響させない。"""
+    data_dir = os.path.dirname(OUT)
+    last = None
+    for name, key in (("params_log.json", None), ("params.json", "fitted")):
+        try:
+            with open(os.path.join(data_dir, name), encoding="utf-8") as f:
+                j = json.load(f)
+            d = (j[-1]["date"] if key is None else j[key])
+            d = dt.date.fromisoformat(d)
+            last = d if last is None or d > last else last
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            pass
+    if last is not None and (now.date() - last).days < 7:
+        return
+    log("予想の計算式を自動調整します（週1回）")
+    import subprocess
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "numpy", "scipy"])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import tune
+    tune.run(data_dir, now.date(), log)
+
+
 def main():
     now = dt.datetime.now(JST)
     today = now.date()
@@ -361,6 +384,11 @@ def main():
         with open(os.path.join(HIST, "index.json"), "w", encoding="utf-8") as f:
             json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "dates": dates}, f)
         log(f"蓄積: {len(dates)}日分")
+
+    try:
+        maybe_tune(now)
+    except Exception as e:  # noqa: BLE001
+        log("自動調整でエラー（データ更新は完了しています）:", type(e).__name__, e)
 
     if not days and not os.path.exists(OUT):
         sys.exit(1)

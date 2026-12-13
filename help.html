@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d2b4e">
+<title>舟券予想ボード かんたん説明書</title>
+<meta name="claude:search" content="舟券予想アプリ「舟券予想ボード」の使い方を、イラストと大きな番号で説明するポップな説明書ページ。ホーム画面への追加、レースの選び方、堅い・荒れそうの判定、本命と穴の買い目、一覧、予想の成績の読み方、困ったときの対処を載せている。ボートレースの枠番カラー（白・黒・赤・青・黄・緑）を使った明るいデザイン。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+/* 一つの世界観で固定：水面の水色の地に、枠番6色のカードとバッジ。見出しは太い丸ゴシック、角は大きく丸く、影は「ずらした実線」でポップに */
+:root{color-scheme:light;--water:#dff1fa;--deep:#0d2b4e;--ink:#1b2430;--muted:#55606e;--card:#ffffff;
+--l1:#ffffff;--l2:#1c1c1c;--l3:#e63946;--l4:#2264d1;--l5:#ffc928;--l6:#1fa155;--f:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;--fd:"Dela Gothic One","M PLUS Rounded 1c",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--water);color:var(--ink);font-family:var(--f);font-weight:500;line-height:1.75;font-size:16px}
+h1,h2,h3{margin:0;line-height:1.3;text-wrap:balance}
+main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-direction:column;gap:28px}
+.lane{display:inline-grid;place-items:center;width:1.9em;height:1.9em;border-radius:.45em;font-family:var(--fd);border:2px solid var(--deep);flex:none}
+.c1{background:var(--l1);color:#111}.c2{background:var(--l2);color:#fff}.c3{background:var(--l3);color:#fff}.c4{background:var(--l4);color:#fff}.c5{background:var(--l5);color:#111}.c6{background:var(--l6);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--deep);color:#fff;padding:calc(36px + env(safe-area-inset-top)) 16px 72px;position:relative;overflow:hidden}
+.hero-in{max-width:860px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}
+.hero .kicker{display:inline-block;background:var(--l5);color:#111;font-weight:800;font-size:14px;padding:4px 14px;border-radius:99px}
+.hero h1{font-family:var(--fd);font-size:clamp(30px,7vw,50px);margin:12px 0 8px;letter-spacing:.02em}
+.hero p{margin:0;font-size:17px;color:#cfe4f3}
+.hero .lanes{display:flex;gap:8px;margin-top:18px}
+.hero .lanes .lane{font-size:20px;border-color:#fff}
+.hero svg{width:200px;height:auto}
+.wave{position:absolute;left:0;right:0;bottom:-1px;height:48px}
+@media (max-width:600px){.hero-in{grid-template-columns:1fr}.hero svg{width:150px;justify-self:end;margin-top:-10px}}
+</style>
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <span class="kicker">かんたん説明書</span>
+      <h1>舟券予想ボード</h1>
+      <p>押すのは<b style="color:var(--l5)">2回だけ</b>。堅いレースも、万舟のチャンスも見つかる。</p>
+      <div class="lanes"><span class="lane c1">1</span><span class="lane c2">2</span><span class="lane c3">3</span><span class="lane c4">4</span><span class="lane c5">5</span><span class="lane c6">6</span></div>
+    </div>
+    <svg viewBox="0 0 220 170" role="img" aria-label="ボートのキャラクター">
+      <path d="M10 128 Q55 112 110 128 T210 128" fill="none" stroke="#5fb4e0" stroke-width="5" stroke-linecap="round"/>
+      <path d="M22 146 Q67 130 122 146 T218 146" fill="none" stroke="#3a8fc0" stroke-width="5" stroke-linecap="round"/>
+      <path d="M30 88 H190 L168 124 H52 Z" fill="#e63946" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+      <rect x="78" y="56" width="62" height="34" rx="10" fill="#ffc928" stroke="#fff" stroke-width="4"/>
+      <circle cx="98" cy="73" r="4.5" fill="#1b2430"/><circle cx="120" cy="73" r="4.5" fill="#1b2430"/>
+      <path d="M102 82 Q109 88 116 82" fill="none" stroke="#1b2430" stroke-width="3" stroke-linecap="round"/>
+      <rect x="150" y="96" width="26" height="20" rx="5" fill="#fff"/><text x="163" y="112" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="15" fill="#e63946">3</text>
+      <path d="M40 40 l8 -8 M48 48 l10 -2 M184 40 l-8 -8" stroke="#ffc928" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 Q75 0 150 24 T300 24 T450 24 T600 24 T750 24 T900 24 T1050 24 T1200 24 V48 H0Z" fill="#dff1fa"/></svg>
+</header>
+
+<main>
+
+<style>
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.toc a{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--deep);border-radius:99px;padding:5px 14px 5px 6px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;box-shadow:3px 3px 0 var(--deep)}
+.toc a:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--deep)}
+.toc .lane{font-size:12px;border-width:1.5px}
+.sec{background:var(--card);border:3px solid var(--deep);border-radius:24px;box-shadow:6px 6px 0 var(--deep);padding:24px 22px 26px;display:flex;flex-direction:column;gap:16px;scroll-margin-top:12px}
+.sec-h{display:flex;align-items:center;gap:12px}
+.sec-h .lane{font-size:26px;border-width:3px;min-width:1.9em;width:auto;padding:0 .2em}
+.sec-h h2{font-family:var(--fd);font-size:clamp(22px,4.5vw,28px);font-weight:400}
+.lead{margin:0;font-size:17px;font-weight:700}
+.tip{display:flex;gap:12px;align-items:flex-start;background:#fff7d6;border:2px dashed #e0a800;border-radius:16px;padding:12px 14px;font-size:15px}
+.tip b.t{flex:none;background:var(--l5);border:2px solid var(--deep);border-radius:99px;padding:0 10px;font-size:13px}
+.warn{background:#ffe9ea;border-color:var(--l3)}
+.warn b.t{background:var(--l3);color:#fff}
+@media (max-width:600px){.sec{padding:20px 16px 22px;border-radius:20px;box-shadow:4px 4px 0 var(--deep)}}
+</style>
+<nav class="toc" aria-label="目次">
+  <a href="#can"><span class="lane c1">1</span>できること</a>
+  <a href="#screen"><span class="lane c2">2</span>画面のしくみ</a>
+  <a href="#setup"><span class="lane c3">3</span>はじめての準備</a>
+  <a href="#daily"><span class="lane c4">4</span>1日の流れ</a>
+  <a href="#verdict"><span class="lane c5">5</span>判定の見方</a>
+  <a href="#bets"><span class="lane c6">6</span>買い目と200円</a>
+  <a href="#day"><span class="lane c1">7</span>当日情報を入れる</a>
+  <a href="#cmp"><span class="lane c2">8</span>予想をくらべる</a>
+  <a href="#rank"><span class="lane c3">9</span>結果と成績</a>
+  <a href="#help"><span class="lane c4">10</span>困ったとき</a>
+</nav>
+
+<style>
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.feat{border:2px solid var(--deep);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.feat .ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;border:2px solid var(--deep)}
+.feat h3{font-size:17px}
+.feat p{margin:0;font-size:14px;color:var(--muted)}
+</style>
+<section class="sec" id="can">
+  <div class="sec-h"><span class="lane c1">1</span><h2>このアプリでできること</h2></div>
+  <p class="lead">レース場とレース番号を押すだけ。判定と買い目が自動で出ます。直前の情報を足せば「当日の予想」も出て、結果の答え合わせまでできます。</p>
+  <div class="feats">
+    <div class="feat"><div class="ico" style="background:#e8f1ff"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2264d1" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><h3>出走表が自動で入る</h3><p>選手・勝率・モーター・平均STを公式データから毎日取り込み</p></div>
+    <div class="feat"><div class="ico" style="background:#e4f6ec"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1fa155" stroke-width="2.4" stroke-linecap="round"><path d="M4 17a8 8 0 0 1 16 0M12 17l4-6"/></svg></div><h3>堅い？荒れそう？</h3><p>レースごとに3段階で判定。理由も表示</p></div>
+    <div class="feat"><div class="ico" style="background:#fff3cc"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c48a00" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM10 7v12"/></svg></div><h3>本命と万舟の買い目</h3><p>予算を入れれば、100円単位で配分まで計算</p></div>
+    <div class="feat"><div class="ico" style="background:#ffe9ea"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e63946" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></div><h3>一覧と成績</h3><p>今日の狙い目ランキングと、予想の当たり具合</p></div>
+    <div class="feat"><div class="ico" style="background:#e8f1ff"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2264d1" stroke-width="2.4" stroke-linecap="round"><path d="M3 9h12a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3"/></svg></div><h3>当日情報で予想を更新</h3><p>風・進入・展示を入れると、朝の予想と当日の予想をくらべられる</p></div>
+    <div class="feat"><div class="ico" style="background:#e4f6ec"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1fa155" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div><h3>結果をすぐ答え合わせ</h3><p>着順を押すだけで、的中・収支・今日の成績が出る</p></div>
+  </div>
+</section>
+
+<style>
+.split{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:center}
+@media (max-width:640px){.split{grid-template-columns:1fr}}
+.phone{width:100%;max-width:260px;margin:0 auto;border:4px solid var(--deep);border-radius:34px;background:#f4f8fb;padding:14px 10px;box-shadow:5px 5px 0 var(--deep);display:flex;flex-direction:column;gap:8px;font-size:12px}
+.p-bar{background:#0b6f8c;color:#fff;border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.p-bar span{border:1.5px solid #fff;border-radius:99px;padding:0 8px;font-size:11px}
+.p-card{background:#fff;border-radius:12px;border:1.5px solid #cfd9de;padding:10px;display:flex;flex-direction:column;gap:6px}
+.p-tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-radius:12px;border:1.5px solid #cfd9de;text-align:center;font-weight:800;font-size:11px}
+.p-tabs div{padding:7px 0}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.chips i{display:block;height:20px;border-radius:5px;background:#e9eef1;font-style:normal;font-size:10px;font-weight:800;text-align:center;line-height:20px}
+.chips i.on{background:#0b6f8c;color:#fff}
+.marks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.marks li{display:flex;gap:12px;align-items:flex-start}
+.num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--fd);font-size:15px;border:2px solid var(--deep)}
+.marks b{display:block;font-size:16px}
+.marks span{font-size:14px;color:var(--muted)}
+</style>
+<section class="sec" id="screen">
+  <div class="sec-h"><span class="lane c2">2</span><h2>画面のしくみ</h2></div>
+  <p class="lead">上のバーと、下の4つのタブ。タブを押すと画面が切り替わります。</p>
+  <div class="split">
+    <div class="phone" aria-label="アプリ画面のイラスト">
+      <div class="p-bar">舟券予想ボード <span>住之江5R・堅い</span></div>
+      <div class="p-card"><b>レースを選ぶ</b>
+        <div class="chips"><i class="on">住之江</i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="chips"><i>1R</i><i>2R</i><i>3R</i><i>4R</i><i class="on">5R</i><i>6R</i><i>7R</i><i>8R</i></div>
+      </div>
+      <div class="p-tabs"><div style="color:#0b6f8c">出走表</div><div>判定</div><div>買い目</div><div>一覧</div></div>
+    </div>
+    <ol class="marks">
+      <li><span class="num c3">A</span><div><b>上のバー</b><span>いま選んでいるレースと判定（例：住之江5R・堅い）</span></div></li>
+      <li><span class="num c4">B</span><div><b>画面の中身</b><span>下のタブで切り替わる。押したボタンは色が濃くなる</span></div></li>
+      <li><span class="num c5">C</span><div><b>下の4つのタブ</b><span>出走表・判定・買い目・一覧</span></div></li>
+    </ol>
+  </div>
+  <div class="feats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="feat"><h3>📋 出走表</h3><p>レースを選ぶ・当日情報を入れる・数字の確認</p></div>
+    <div class="feat"><h3>🎯 判定</h3><p>堅い／標準／荒れそう。アプリの予想と当日の予想の比較</p></div>
+    <div class="feat"><h3>🎫 買い目</h3><p>本命と穴の買い目、オッズ、結果の入力</p></div>
+    <div class="feat"><h3>📊 一覧</h3><p>今日のランキングと予想の成績</p></div>
+  </div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:s}
+@media (max-width:700px){.steps{grid-template-columns:repeat(2,1fr)}}
+.step{border:2px solid var(--deep);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;position:relative;background:#fff}
+.step .big{position:absolute;top:-14px;left:-10px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-family:var(--fd);font-size:18px;border:2px solid var(--deep)}
+.mini{border:3px solid var(--deep);border-radius:20px;height:150px;background:#f4f8fb;padding:10px 8px;display:flex;flex-direction:column;gap:6px;justify-content:flex-end;font-size:11px;font-weight:800}
+.mini .ln{height:7px;border-radius:4px;background:#dfe6ea}
+.mini .hl{background:#ffd84d;border:2px solid var(--deep);border-radius:8px;padding:4px 6px;text-align:center}
+.mini .gr{background:#e9eef1;border-radius:8px;padding:4px 6px;color:#667}
+.step p{margin:0;font-size:14px;font-weight:700;line-height:1.5}
+.step small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+.icons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:auto}
+.icons i{aspect-ratio:1;border-radius:8px;background:#dfe6ea;display:block}
+.icons i.me{background:#0b6f8c;outline:2px solid var(--l5)}
+</style>
+<section class="sec" id="setup">
+  <div class="sec-h"><span class="lane c3">3</span><h2>はじめての準備</h2></div>
+  <p class="lead">iPhoneのホーム画面に置けば、アイコン1つで全画面のアプリとして起動。最初に1回だけです。</p>
+  <div class="steps">
+    <div class="step"><span class="big c1">1</span><div class="mini"><div class="ln"></div><div class="ln" style="width:70%"></div><div class="ln"></div><div style="display:flex;gap:6px;align-items:center;margin-top:auto"><div class="gr" style="flex:1">github.io</div><div class="hl" style="width:30px">…</div></div></div><p>Safariで開いて「…」<small>アドレスはLINEで自分に送ると楽</small></p></div>
+    <div class="step"><span class="big c2">2</span><div class="mini" style="justify-content:center"><div class="hl">共有</div><div class="gr">ブックマークに追加</div><div class="gr">ページを検索</div></div><p>「共有」を押す<small>四角から上向き矢印のアイコン</small></p></div>
+    <div class="step"><span class="big c3">3</span><div class="mini"><div class="gr">コピー</div><div class="hl">ホーム画面に追加</div><div class="gr">ブックマーク</div></div><p>「ホーム画面に追加」<small>一覧を上にスクロールすると出てくる</small></p></div>
+    <div class="step"><span class="big c4">4</span><div class="mini"><div class="icons"><i></i><i></i><i></i><i></i><i class="me"></i><i></i></div><div style="text-align:center">舟券予想</div></div><p>「追加」で完成！<small>次からはアイコンで起動</small></p></div>
+  </div>
+  <div class="tip warn"><b class="t">注意</b><span>「ホーム画面に追加」は<b>Safari</b>からしかできません。LINEの中で開いたときは「Safariで開く」を押してから。</span></div>
+</section>
+
+<style>
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center}
+.flow .arrow{font-family:var(--fd);font-size:28px;color:var(--l3)}
+@media (max-width:700px){.flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg);justify-self:center}}
+.fbox{border:2px solid var(--deep);border-radius:18px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.fbox h3{font-size:16px;display:flex;align-items:center;gap:8px}
+.pill{display:inline-block;border-radius:99px;padding:2px 14px;font-weight:800;border:2px solid var(--deep)}
+.bars{display:flex;flex-direction:column;gap:4px}
+.bars div{display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:center;font-size:10px;font-weight:800}
+.bars span{display:block;height:8px;border-radius:4px;background:#2264d1}
+.bk{border-radius:10px;padding:6px 8px;font-size:12px;font-weight:700;border:2px solid}
+</style>
+<section class="sec" id="daily">
+  <div class="sec-h"><span class="lane c4">4</span><h2>1日の流れ</h2></div>
+  <p class="lead">基本はレース場 → レース番号の2回押すだけ。余裕があれば、直前情報と結果も入れます。</p>
+  <div class="flow">
+    <div class="fbox"><h3><span class="num c1">1</span>レースを選ぶ</h3>
+      <div class="chips"><i class="on">住之江</i><i></i><i></i><i></i></div>
+      <div class="chips"><i>1R</i><i>2R</i><i>3R</i><i>4R</i><i class="on">5R</i><i>6R</i><i>7R</i><i>8R</i></div>
+      <small style="color:var(--muted)">小さな数字は締切時刻。過ぎたレースは薄く表示</small></div>
+    <div class="arrow" aria-hidden="true">➜</div>
+    <div class="fbox"><h3><span class="num c2">2</span>判定が出る</h3>
+      <div><span class="pill" style="background:#c9f0d6">堅い</span> <small>1号艇が抜けている</small></div>
+      <div class="bars"><div><span class="lane c1" style="width:16px;height:16px;font-size:9px;border-width:1px">1</span><span style="width:90%"></span></div><div><span class="lane c2" style="width:16px;height:16px;font-size:9px;border-width:1px">2</span><span style="width:12%"></span></div><div><span class="lane c3" style="width:16px;height:16px;font-size:9px;border-width:1px">3</span><span style="width:20%"></span></div></div></div>
+    <div class="arrow" aria-hidden="true">➜</div>
+    <div class="fbox"><h3><span class="num c3">3</span>買い目を見る</h3>
+      <div class="bk" style="border-color:var(--l6);background:#e4f6ec">本命 1-3-2　100円</div>
+      <div class="bk" style="border-color:#f08c00;background:#fff1dd">穴　 3-5-1　100円</div>
+      <small style="color:var(--muted)">下の「買い目」タブで見る</small></div>
+  </div>
+  <ol class="marks">
+    <li><span class="num c1">朝</span><div><b>レースを選んで、アプリの予想を見る</b><span>「一覧」タブで狙うレースを決めてもOK。ここまでは入力なし</span></div></li>
+    <li><span class="num c5">前</span><div><b>直前情報を入れる（任意）</b><span>「出走表」タブに風・進入・展示を入力 → 「判定」タブで朝の予想とくらべる</span></div></li>
+    <li><span class="num c4">買</span><div><b>買い目を決める</b><span>本命1点＋穴1点の計200円が基本。実際のオッズも入れられる</span></div></li>
+    <li><span class="num c3">後</span><div><b>結果を入れる（任意）</b><span>着順を押すと、すぐ答え合わせ。今日の成績に貯まる</span></div></li>
+  </ol>
+  </section>
+
+<style>
+.meter{display:grid;grid-template-columns:45fr 15fr 40fr;border:3px solid var(--deep);border-radius:16px;overflow:hidden;font-weight:800;text-align:center}
+.meter div{padding:14px 4px;display:flex;flex-direction:column;gap:2px}
+.meter b{font-family:var(--fd);font-weight:400;font-size:20px}
+.meter small{font-size:12px;font-weight:700}
+.scale{display:grid;grid-template-columns:45fr 15fr 40fr;font-size:12px;color:var(--muted);font-weight:700;margin-top:-10px}
+.scale span:nth-child(2),.scale span:nth-child(3){border-left:2px solid var(--deep);padding-left:4px}
+@media (max-width:600px){.meter{grid-template-columns:1fr}.meter div{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:10px 14px;text-align:left}.meter b{width:100%}.scale{display:none}}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.why div{background:#eef6fb;border-radius:14px;padding:10px 12px;font-size:14px}
+.why b{display:block;font-size:15px}
+</style>
+<section class="sec" id="verdict">
+  <div class="sec-h"><span class="lane c5">5</span><h2>判定の見方</h2></div>
+  <p class="lead">いちばん勝ちそうな艇（本命）の1着率で、3段階に分かれます。</p>
+  <div class="meter">
+    <div style="background:#ffd9dc"><b>荒れそう</b><small>1着率 45%未満</small><small>本命は見送りも選択肢</small><small>配分 5：5</small></div>
+    <div style="background:#e8f1ff"><b>標準</b><small>45〜60%</small><small>2・3着は割れそう</small><small>配分 7：3</small></div>
+    <div style="background:#c9f0d6"><b>堅い</b><small>60%以上</small><small>本命を厚めに</small><small>配分 8：2</small></div>
+  </div>
+  <div class="scale"><span>0%</span><span>45%</span><span>60%〜</span></div>
+  <div class="why">
+    <div><b>🧱 壁の強さ</b>2号艇のSTが3号艇より遅いと、まくりが届きやすい</div>
+    <div><b>⚡ ST最速</b>内側より速い艇は攻めが届く</div>
+    <div><b>⏱ 展示の一番時計</b>入れると精度アップ</div>
+    <div><b>🔧 モーター最上位</b>2連率がいちばん高い艇</div>
+  </div>
+  <div class="tip"><b class="t">ポイント</b><span>「万舟になる確率」は判定とは別に出ます。3連単が100倍以上で決まる確率で、過去30日の実際の結果に合わせて調整済みです。</span></div>
+</section>
+
+<style>
+.betbox{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media (max-width:640px){.betbox{grid-template-columns:1fr}}
+.bb{border:3px solid;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.bb h3{font-size:18px}
+.bb table{width:100%;border-collapse:collapse;font-size:15px}
+.bb td{padding:4px 0;border-top:1.5px dashed #ccd}
+.bb td:last-child{text-align:right;font-weight:800}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.ctrl div{border:2px solid var(--deep);border-radius:14px;padding:10px 12px;font-size:14px;background:#fff}
+.ctrl b{display:block;font-size:15px}
+.ctrl .slider{border:0;padding:0;background:linear-gradient(90deg,var(--l6) 70%,#f08c00 70%)}
+.slider{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--l6) 70%,#f08c00 70%);margin:8px 0 2px;position:relative}
+.slider::after{content:"";position:absolute;left:calc(70% - 10px);top:-6px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--deep)}
+</style>
+<section class="sec" id="bets">
+  <div class="sec-h"><span class="lane c6">6</span><h2>買い目と200円</h2></div>
+  <p class="lead">基本は「本命1点＋穴1点＝計200円」。最初からこの設定になっています。</p>
+  <div class="betbox">
+    <div class="bb" style="border-color:var(--l6);background:#f1fbf5"><h3>🟢 本命（堅い買い目）</h3><table><tr><td>1-3-2</td><td>100円</td></tr></table><small style="color:var(--muted)">いちばん当たりやすい1点。当たるのは10レースに1回くらい</small></div>
+    <div class="bb" style="border-color:#f08c00;background:#fff8ee"><h3>🟠 穴（万舟狙い）</h3><small style="font-weight:700">狙い：3号艇のまくりを中心に</small><table><tr><td>3-5-1</td><td>100円</td></tr></table><small style="color:var(--muted)">推定100倍以上の中で、いちばん確率の高い1点。当たるのは120レースに1回くらい</small></div>
+  </div>
+  <div class="ctrl">
+    <div><b>🎫 券種タブ</b>3連単・3連複・2連単・2連複</div>
+    <div><b>➕ 点数</b>＋／−で、本命と穴の点数を増やせる</div>
+    <div><b>💰 予算と配分</b><div class="slider" aria-hidden="true"></div>点数を増やしたら予算も上げる。つまみで本命と穴の割合を調整</div>
+    <div><b>✏️ オッズ欄</b>薄い数字は推定オッズ。実際のオッズを入れると、払戻と「期待値」が出る</div>
+  </div>
+  <div class="tip"><b class="t">期待値</b><span>確率×オッズのこと。<b>100%以上</b>なら「確率のわりに配当が高い目」です。100%未満の目は、長く買うと損をしやすい目です。</span></div>
+  <div class="tip warn"><b class="t">正直な話</b><span>過去30日の結果で確かめたところ、本命も穴も回収率は100%に届いていません。穴は当たれば大きい一方、長い目で見ると本命より損をしやすい傾向です。</span></div>
+</section>
+
+
+<style>
+.dtab{display:grid;grid-template-columns:24px minmax(0,1fr) 34px 44px 36px;gap:4px;align-items:center;font-size:13px;font-weight:700}
+.dtab .hd{font-size:11px;color:var(--muted);text-align:center;font-weight:700}
+.dtab i{display:block;font-style:normal;text-align:center;background:#eef3f6;border:1.5px solid #cfd9de;border-radius:7px;padding:5px 0}
+.dtab i.chg{border:2.5px solid #f08c00;background:#fff3e0}
+.dtab .lane{font-size:12px;width:22px;height:22px;border-width:1.5px}
+.dtab>span:not(.lane):not(.hd){white-space:nowrap;overflow:hidden;font-size:12px}
+.dtab i{font-size:11.5px}
+.wind{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wind i{display:block;font-style:normal;text-align:center;font-weight:800;font-size:10.5px;white-space:nowrap;border:2px solid var(--deep);border-radius:10px;padding:7px 0;background:#fff}
+.wind i.on{background:#0b6f8c;color:#fff}
+.marks .num{font-size:15px;color:#111}.marks .num.c2,.marks .num.c3,.marks .num.c4,.marks .num.c6{color:#fff}
+.cmpt{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);border:2px solid var(--deep);border-radius:16px;overflow:hidden;font-size:13px}
+.cmpt>div{padding:9px 8px;border-top:1.5px solid #cfd9de;border-left:1.5px solid #cfd9de;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cmpt>div:nth-child(-n+3){border-top:0}.cmpt>div:nth-child(3n+1){border-left:0;align-items:center;justify-content:center;font-weight:800}
+.cmpt b.n{font-family:var(--fd);font-weight:400;font-size:22px;line-height:1.2}
+.cmpt small{color:var(--muted);font-size:11px;font-weight:700}
+.cmpt .dy{background:#e3f1f7}
+.res3{display:flex;align-items:center;gap:6px;font-family:var(--fd);font-size:20px}
+.res3 .lane{font-size:20px}
+.lbtn{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.lbtn .lane{width:100%;height:40px;font-size:18px}
+</style>
+<section class="sec" id="day">
+  <div class="sec-h"><span class="lane c1">7</span><h2>当日情報を入れる</h2></div>
+  <p class="lead">「出走表」タブでレースを選ぶと、その下に入力欄が出ます。分かる項目だけでOK。</p>
+  <div class="split">
+    <div class="phone" aria-label="当日情報の入力欄のイラスト">
+      <div class="p-card"><b>風と波</b>
+        <div class="wind"><i>追い風</i><i class="on">向かい風</i><i>横風</i><i>無風</i></div>
+        <div style="display:flex;gap:6px"><i style="flex:1;font-style:normal;background:#eef3f6;border-radius:7px;padding:4px 8px">風速 4m</i><i style="flex:1;font-style:normal;background:#eef3f6;border-radius:7px;padding:4px 8px">波高 3cm</i></div>
+      </div>
+      <div class="p-card">
+        <div class="dtab"><span class="hd">艇</span><span class="hd" style="text-align:left">選手</span><span class="hd">進入</span><span class="hd">展示</span><span class="hd">ST</span>
+          <span class="lane c1">1</span><span>峰岸</span><i>1</i><i>6.78</i><i>.12</i>
+          <span class="lane c2">2</span><span>大野</span><i>2</i><i>6.82</i><i>.15</i>
+          <span class="lane c3">3</span><span>白石</span><i class="chg">4</i><i>6.75</i><i>.08</i>
+          <span class="lane c4">4</span><span>黒田</span><i class="chg">3</i><i>6.84</i><i>.14</i>
+        </div>
+      </div>
+    </div>
+    <ol class="marks">
+      <li><span class="num c5">A</span><div><b>風と波</b><span>風向きはボタンで選ぶ。風速（m）と波高（cm）は数字で</span></div></li>
+      <li><span class="num c3">B</span><div><b>進入コース</b><span>最初から枠なり（1〜6）。変わった艇だけ直すとオレンジの枠に</span></div></li>
+      <li><span class="num c4">C</span><div><b>展示タイム・展示ST</b><span>直前情報の画面の数字をそのまま入れる</span></div></li>
+    </ol>
+  </div>
+  <h3 style="font-size:17px">当日情報はこう効きます（一般的なセオリー）</h3>
+  <div class="why">
+    <div><b>🌬 向かい風</b>まくりが届きやすい。1コースが下がり、3・4コースが上がる</div>
+    <div><b>💨 追い風</b>差しが決まりやすい。2コースが上がる</div>
+    <div><b>🌊 強風・高波</b>全体に荒れやすい。万舟の確率が上がる</div>
+    <div><b>🔀 進入が変わる</b>枠番ではなく、実際に入るコースで計算し直す</div>
+    <div><b>⏱ 展示タイム</b>速い艇ほど上がる</div>
+    <div><b>⚡ 展示ST</b>選手の平均STと半々で混ぜて、スリットの隊形を読む</div>
+  </div>
+  <div class="tip"><b class="t">ポイント</b><span>入力はレースごとに保存されます。消したいときは「当日情報を消す」。効き具合は一般的なセオリーに沿った値で、結果が貯まったら実際のデータで調整できます。</span></div>
+</section>
+
+<section class="sec" id="cmp">
+  <div class="sec-h"><span class="lane c2">8</span><h2>予想をくらべる</h2></div>
+  <p class="lead">当日情報を1つでも入れると、「判定」タブに朝の予想と当日の予想が並びます。</p>
+  <div class="cmpt" aria-label="予想の比較表のイラスト">
+    <div></div><div><b>アプリの予想</b><small>朝のデータだけ</small></div><div class="dy"><b>当日の予想</b><small>当日情報を入れた後</small></div>
+    <div style="background:#c9f0d6">堅い</div>
+    <div><span><span class="pill" style="background:#c9f0d6;font-size:12px">堅い</span></span><small>本命の1着率</small><b class="n">76%</b><small>本命の買い目</small><b>1-3-2</b></div>
+    <div class="dy"><span><span class="pill" style="background:#e9eef1;font-size:12px">標準</span></span><small>本命の1着率</small><b class="n">58% <span style="font-size:12px;color:var(--l3)">▼18</span></b><small>本命の買い目</small><b>1-3-4</b></div>
+    <div style="background:#ffd9dc">万舟</div>
+    <div><small>万舟になる確率</small><b class="n">14%</b><small>穴の買い目</small><b>3-5-1</b></div>
+    <div class="dy"><small>万舟になる確率</small><b class="n">24% <span style="font-size:12px;color:var(--l6)">▲10</span></b><small>穴の買い目</small><b>3-1-4</b></div>
+  </div>
+  <ol class="marks">
+    <li><span class="num c1">1</span><div><b>左右を見くらべる</b><span>▲▼は、当日情報でどれだけ変わったか。大きく変わったレースは要注意</span></div></li>
+    <li><span class="num c2">2</span><div><b>「当日情報で入れた内容」で理由を確認</b><span>「3号艇が4コースに入る」「向かい風4m」など</span></div></li>
+    <li><span class="num c3">3</span><div><b>どちらの予想で買うかを選ぶ</b><span>「アプリの予想／当日の予想」のボタン。選んだほうが「買い目」タブに出る</span></div></li>
+  </ol>
+  <div class="tip"><b class="t">使い分け</b><span>左右がほぼ同じなら、朝の予想どおりで安心。大きく違うときは、当日の予想を優先するか、見送るかを考える材料になります。</span></div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.rk{border:2px solid var(--deep);border-radius:18px;overflow:hidden;background:#fff}
+.rk h3{padding:10px 14px;font-size:16px;color:#fff}
+.rk ol{list-style:none;margin:0;padding:0}
+.rk li{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:8px 14px;border-top:1.5px solid #e3e8ec;font-size:14px;font-weight:700}
+.rk li em{font-style:normal;font-family:var(--fd);font-size:18px}
+.rk li small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.cards4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.c4b{border-radius:14px;background:#eef6fb;padding:10px 12px}
+.c4b small{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.c4b b{font-family:var(--fd);font-weight:400;font-size:26px}
+</style>
+<section class="sec" id="rank">
+  <div class="sec-h"><span class="lane c3">9</span><h2>結果と成績</h2></div>
+  <p class="lead">レースが終わったら着順を押すだけ。すぐ答え合わせができます。</p>
+  <div class="split">
+    <div class="phone" aria-label="結果を入れる欄のイラスト">
+      <div class="p-card"><b>結果を入れる（答え合わせ）</b>
+        <div class="res3"><span class="lane c1">1</span>-<span class="lane c3">3</span>-<span class="lane c2">2</span></div>
+        <div class="lbtn"><span class="lane c1">1</span><span class="lane c2">2</span><span class="lane c3">3</span><span class="lane c4">4</span><span class="lane c5">5</span><span class="lane c6">6</span></div>
+        <div style="background:#e4f6ec;border-radius:8px;padding:6px 8px;font-weight:800">本命 的中　穴 ハズレ　収支 +630円</div>
+      </div>
+    </div>
+    <ol class="marks">
+      <li><span class="num c1">1</span><div><b>「買い目」タブのいちばん下へ</b><span>1着・2着・3着の順に、艇番のボタンを押す</span></div></li>
+      <li><span class="num c2">2</span><div><b>払戻金を入れる（任意）</b><span>100円あたりの金額。入れると収支も出る</span></div></li>
+      <li><span class="num c3">3</span><div><b>自動で保存</b><span>当たった買い目が緑になり「的中」の印。間違えたら「やり直す」</span></div></li>
+    </ol>
+  </div>
+  <div class="tip"><b class="t">ポイント</b><span>当日情報を入れたレースは、<b>アプリの予想と当日の予想の両方</b>の当たり外れを記録します。どちらがよく当たるか、あとで分かります。</span></div>
+  <h3 style="font-size:18px;margin-top:6px">📊 一覧（今日の狙い目レース）</h3>
+  <div class="two">
+    <div class="rk"><h3 style="background:var(--l6)">堅いレース順</h3><ol>
+      <li><em>1</em><span>浜名湖 6R<small>本命 1-2-4</small></span><span>90%</span></li>
+      <li><em>2</em><span>徳山 4R<small>本命 1-2-5</small></span><span>90%</span></li>
+      <li><em>3</em><span>尼崎 7R<small>本命 1-3-2</small></span><span>86%</span></li></ol></div>
+    <div class="rk"><h3 style="background:var(--l3)">万舟狙い順</h3><ol>
+      <li><em>1</em><span>児島 3R<small>本命 2-1-4</small></span><span>43%</span></li>
+      <li><em>2</em><span>戸田 8R<small>本命 3-1-4</small></span><span>39%</span></li>
+      <li><em>3</em><span>福岡 7R<small>本命 4-5-1</small></span><span>39%</span></li></ol></div>
+  </div>
+  <p style="margin:-6px 0 0;font-size:13px;color:var(--muted)">例：12/13の表示。行を押すとそのレースの判定へ。締切を過ぎたレースは外れますが、結果を入れたレースは「本命的中／ハズレ」の印つきで残ります。</p>
+  <h3 style="font-size:18px;margin-top:6px">📈 予想の成績（「一覧」→「予想の成績」）</h3>
+  <p style="margin:0">いちばん上に「今日（手入力分）」、その下に公式結果での成績（昨日・7日・30日・90日）が出ます。</p>
+  <div class="cards4">
+    <div class="c4b"><small>本命の1着的中率</small><b>58%</b><small>予想の平均 58%</small></div>
+    <div class="c4b"><small>本命3連単1点の回収率</small><b style="color:var(--l3)">85%</b><small>100%以上なら緑</small></div>
+    <div class="c4b"><small>万舟になった割合</small><b>16%</b><small>予想の平均 15%</small></div>
+    <div class="c4b"><small>穴1点の回収率</small><b style="color:var(--l3)">81%</b><small>100%未満は赤</small></div>
+  </div>
+  <div class="tip"><b class="t">読み方</b><span>大きな数字と「予想の平均」が<b>近いほど予想が正確</b>。回収率は<b>100%が境目</b>。回収率は「買い目」タブの点数（基本は1点ずつ）で数えます。例は11/13〜12/12の30日分で、予想の調整に使った期間なので少し良く出ています。12/13以降の成績が本当の実力です。</span></div>
+<div class="tip"><b class="t">データを渡す</b><span>「手入力データをコピー」を押してClaudeに貼り付けると、当日情報が実際に効いているかを確かめて、予想を調整できます。数十レース分あると判断しやすいです。</span></div>
+</section>
+
+<style>
+.faq{display:flex;flex-direction:column;gap:10px}
+.faq div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;border:2px solid var(--deep);border-radius:14px;padding:10px 14px;background:#fff;font-size:14px}
+.faq b{font-size:15px}
+@media (max-width:600px){.faq div{grid-template-columns:1fr;gap:2px}}
+.auto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:800;font-size:14px}
+.auto span{border:2px solid var(--deep);border-radius:12px;padding:6px 12px;background:#fff}
+.auto i{font-style:normal;color:var(--l3);font-family:var(--fd)}
+</style>
+<section class="sec" id="help">
+  <div class="sec-h"><span class="lane c4">10</span><h2>困ったとき</h2></div>
+  <div class="auto" aria-label="データの流れ"><span>🏁 ボートレース公式</span><i>➜</i><span>🤖 GitHub（毎日6・10・12・18時ごろ）</span><i>➜</i><span>📱 アプリ</span></div>
+  <p style="margin:0;font-size:14px;color:var(--muted)">データは自動で取り込まれます。結果は翌朝に前日分が入ります。予想の計算式も、貯まった結果に合わせて週に1回、自動で調整されます。</p>
+  <div class="faq">
+    <div><b>買い目が前の金額のまま</b><span>「買い目」タブで予算を200、点数を＋／−で1点ずつに直す</span></div>
+    <div><b>「進入コースが重なっています」</b><span>進入の欄で、1〜6が1つずつになるように直す</span></div>
+    <div><b>手入力した結果や当日情報が消えた</b><span>保存はその端末の中だけ。PCとiPhoneでは別々に保存される</span></div>
+    <div><b>新しい機能が出てこない</b><span>PCはF5で再読み込み。iPhoneはアプリを完全に閉じて開き直す（2回やると切り替わることが多い）</span></div>
+    <div><b>「番組表データがまだありません」</b><span>GitHubの「行動」→「舟券データ更新」→「ワークフローを実行する」</span></div>
+    <div><b>明日のレースが出ない</b><span>公式の番組表がまだ公開前。夕方の更新を待つ</span></div>
+    <div><b>自動更新が赤いバツ</b><span>その行を押して詳細を開き、赤い段階の記録を確かめる</span></div>
+    <div><b>自動更新が止まった</b><span>長く更新がないとGitHubが止めることがある。「行動」画面の案内から再開</span></div>
+  </div>
+  <div class="tip warn"><b class="t">大切</b><span>予想は数字からの目安で、的中を保証するものではありません。舟券の購入は20歳から、無理のない金額で楽しみましょう。</span></div>
+</section>
+
+<style>
+footer{text-align:center;font-size:13px;color:var(--muted);padding:8px 0 0}
+footer a{color:var(--deep);font-weight:800}
+</style>
+<footer><a href="./">← アプリに戻る</a></footer>
+</main>
+<style>
+.back{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:10;display:flex;align-items:center;gap:6px;background:var(--l5);color:#111;border:3px solid var(--deep);border-radius:99px;padding:10px 18px;font-weight:800;text-decoration:none;box-shadow:4px 4px 0 var(--deep);font-size:15px}
+.back:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--deep)}
+</style>
+<a class="back" href="./">← アプリに戻る</a>
+</body>
+</html>
