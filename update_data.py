@@ -5,6 +5,7 @@ GitHub Actions から1日数回動き、ボートレース公式の公開デー�
 data/races.json を作る。
 
   番組表   : https://www1.mbrace.or.jp/od2/B/YYYYMM/bYYMMDD.lzh
+  競走成績 : https://www1.mbrace.or.jp/od2/K/YYYYMM/kYYMMDD.lzh （結果の蓄積用）
   期別成績 : https://www.boatrace.jp/static_extra/pc_static/download/data/kibetsu/fanYYMM.lzh
              （平均STを補うためだけに使う）
 
@@ -207,23 +208,162 @@ def load_day(d, st_map):
     return {"date": d.strftime("%Y%m%d"), "venues": venues} if n else None
 
 
+# ---------------------------------------------------------------- 競走成績（結果）
+RE_K_HEAD = re.compile(r"^\s*(\d{1,2})R\s+\S+")
+RE_PAY = {
+    "t3": re.compile(r"3連単\s+(\d)-(\d)-(\d)\s+([\d,]+)"),
+    "f3": re.compile(r"3連複\s+(\d)[-=](\d)[-=](\d)\s+([\d,]+)"),
+    "t2": re.compile(r"2連単\s+(\d)-(\d)\s+([\d,]+)"),
+    "f2": re.compile(r"2連複\s+(\d)[-=](\d)\s+([\d,]+)"),
+}
+RE_KIMARITE = re.compile(r"(まくり差し|逃げ|差し|まくり|抜き|恵まれ)")
+
+
+def parse_results(text):
+    """競走成績ファイル -> {(場コード, レース番号): 結果}"""
+    out = {}
+    cur, lines = None, []
+    for raw_line in text.splitlines():
+        if "KBGN" in raw_line:
+            m = re.match(r"\s*(\d{1,2})", raw_line)
+            cur, lines = (int(m.group(1)) if m else None), []
+        elif "KEND" in raw_line:
+            if cur:
+                out.update(parse_result_venue(cur, lines))
+            cur = None
+        elif cur is not None:
+            lines.append(hankaku(raw_line))
+    return out
+
+
+def parse_result_venue(jcd, norm):
+    heads = [i for i, l in enumerate(norm)
+             if RE_K_HEAD.match(l) and re.search(r"H\s*\d{3,4}\s*m", l)]
+    res = {}
+    for k, h in enumerate(heads):
+        no = int(RE_K_HEAD.match(norm[h]).group(1))
+        end = heads[k + 1] if k + 1 < len(heads) else len(norm)
+        blob = "\n".join(norm[h:end])
+        t3 = RE_PAY["t3"].search(blob)
+        if not t3:
+            continue  # 不成立・中止など
+        r = {"t3": "-".join(t3.group(i) for i in (1, 2, 3)), "p3": int(t3.group(4).replace(",", ""))}
+        f3 = RE_PAY["f3"].search(blob)
+        if f3:
+            r["f3"], r["pf3"] = "=".join(sorted(f3.group(i) for i in (1, 2, 3))), int(f3.group(4).replace(",", ""))
+        t2 = RE_PAY["t2"].search(blob)
+        if t2:
+            r["t2"], r["p2"] = t2.group(1) + "-" + t2.group(2), int(t2.group(3).replace(",", ""))
+        f2 = RE_PAY["f2"].search(blob)
+        if f2:
+            r["f2"], r["pf2"] = "=".join(sorted((f2.group(1), f2.group(2)))), int(f2.group(3).replace(",", ""))
+        km = RE_KIMARITE.search(blob)
+        if km:
+            r["km"] = km.group(1)
+        res[(jcd, no)] = r
+    return res
+
+
+def load_results(d):
+    ym, ymd = d.strftime("%Y%m"), d.strftime("%y%m%d")
+    path = f"/od2/K/{ym}/k{ymd}.lzh"
+    raw = fetch(["https://www1.mbrace.or.jp" + path, "http://www1.mbrace.or.jp" + path])
+    if not raw:
+        return None
+    res = parse_results(unlzh(raw).decode("cp932", errors="replace"))
+    log(f"競走成績 {d:%Y-%m-%d}: {len(res)}レースの結果")
+    return res
+
+
+# ---------------------------------------------------------------- 蓄積（data/history）
+HIST = os.path.join(os.path.dirname(OUT), "history")
+
+
+def hist_path(ymd):
+    return os.path.join(HIST, ymd + ".json")
+
+
+def hist_load(ymd):
+    try:
+        with open(hist_path(ymd), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def hist_save(h):
+    os.makedirs(HIST, exist_ok=True)
+    h["r"].sort(key=lambda x: (x[0], x[1]))
+    with open(hist_path(h["d"]), "w", encoding="utf-8") as f:
+        json.dump(h, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def hist_from_program(day, old):
+    """番組表を蓄積用の小さな形にする: [場, R, 締切, [[勝率,当地,モーター,ST]x6], 結果]"""
+    keep = {(r[0], r[1]): r[4] for r in (old or {}).get("r", [])}
+    rows = []
+    for v in day["venues"]:
+        for r in v["races"]:
+            boats = [[b["w"], b["l"], b["m"], b["st"]] for b in r["boats"]]
+            rows.append([v["jcd"], r["no"], r["close"], boats, keep.get((v["jcd"], r["no"]))])
+    return {"d": day["date"], "r": rows}
+
+
 def main():
     now = dt.datetime.now(JST)
     today = now.date()
+    backfill = max(0, min(60, int(os.environ.get("BACKFILL_DAYS") or 0)))
     st_map, fan = load_avg_st(today)
+
+    # 1) 今日・明日の番組表（アプリの「レースを選ぶ」用）
     days = []
     for add in (0, 1):
         day = load_day(today + dt.timedelta(days=add), st_map)
         if day:
             days.append(day)
-    if not days:
+            hist_save(hist_from_program(day, hist_load(day["date"])))
+    if days:
+        out = {"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "st_source": fan, "days": days}
+        os.makedirs(os.path.dirname(OUT), exist_ok=True)
+        with open(OUT, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        log("保存しました:", OUT, os.path.getsize(OUT), "bytes")
+    else:
         log("今日・明日の番組表が取れませんでした。前回のデータをそのまま残します。")
-        sys.exit(0 if os.path.exists(OUT) else 1)
-    out = {"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "st_source": fan, "days": days}
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    log("保存しました:", OUT, os.path.getsize(OUT), "bytes")
+
+    # 2) 過去分の番組表（さかのぼり取得を指定したときだけ）
+    for back in range(backfill, 0, -1):
+        d = today - dt.timedelta(days=back)
+        ymd = d.strftime("%Y%m%d")
+        if hist_load(ymd):
+            continue
+        day = load_day(d, st_map)
+        if day:
+            hist_save(hist_from_program(day, None))
+
+    # 3) 結果の取り込み（昨日・今日、さかのぼり分）
+    for back in range(max(backfill, 1), -1, -1):
+        d = today - dt.timedelta(days=back)
+        h = hist_load(d.strftime("%Y%m%d"))
+        if not h or all(r[4] for r in h["r"]):
+            continue
+        res = load_results(d)
+        if not res:
+            continue
+        for r in h["r"]:
+            if not r[4] and (r[0], r[1]) in res:
+                r[4] = res[(r[0], r[1])]
+        hist_save(h)
+
+    # 4) 目次
+    if os.path.isdir(HIST):
+        dates = sorted(fn[:8] for fn in os.listdir(HIST) if re.match(r"^\d{8}\.json$", fn))
+        with open(os.path.join(HIST, "index.json"), "w", encoding="utf-8") as f:
+            json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "dates": dates}, f)
+        log(f"蓄積: {len(dates)}日分")
+
+    if not days and not os.path.exists(OUT):
+        sys.exit(1)
 
 
 if __name__ == "__main__":
