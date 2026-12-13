@@ -7,6 +7,11 @@ on:
     - cron: "20 3 * * *"
     - cron: "20 9 * * *"
   workflow_dispatch:
+    inputs:
+      backfill_days:
+        description: "過去何日分の番組表と結果をさかのぼって取り込むか（0〜60）"
+        required: false
+        default: "0"
 
 permissions:
   contents: write
@@ -18,7 +23,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -30,13 +35,15 @@ jobs:
         run: pip install lhafile
 
       - name: 公式データを取得して変換
+        env:
+          BACKFILL_DAYS: ${{ github.event.inputs.backfill_days || '0' }}
         run: python update_data.py
 
       - name: 変わっていれば保存
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/races.json
+          git add data
           if git diff --cached --quiet; then
             echo "変更なし"
           else
