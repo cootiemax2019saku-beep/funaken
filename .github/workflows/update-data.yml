@@ -48,5 +48,8 @@ jobs:
             echo "変更なし"
           else
             git commit -m "番組表データを更新"
+            # 手動実行の連打などで先に別の回が push していても失敗しないよう、最新を取り込んでから push する
+            # 衝突したときは今回取得したデータを優先する（rebase 中の theirs = 今回のコミット）
+            git pull --rebase -X theirs
             git push
           fi
