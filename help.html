@@ -148,7 +148,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
   <div class="feats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
     <div class="feat"><h3>📋 出走表</h3><p>レースを選ぶ・当日情報を入れる・数字の確認</p></div>
     <div class="feat"><h3>🎯 判定</h3><p>堅い／標準／荒れそう。アプリの予想と当日の予想の比較</p></div>
-    <div class="feat"><h3>🎫 買い目</h3><p>本命と穴の買い目、オッズ、結果の入力</p></div>
+    <div class="feat"><h3>🎫 買い目</h3><p>ズバリ買い目（300円）、本命と穴の買い目、オッズ、結果の入力</p></div>
     <div class="feat"><h3>📊 一覧</h3><p>今日のランキングと予想の成績</p></div>
   </div>
 </section>
@@ -265,6 +265,26 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
 </style>
 <section class="sec" id="bets">
   <div class="sec-h"><span class="lane c6">6</span><h2>買い目と200円</h2></div>
+  <h3 style="font-size:18px">🟣 ズバリ買い目（300円）</h3>
+  <p class="lead">「買い目」タブのいちばん上。<b>券種ごとに「いちばん来そうな1点」</b>を出し、その中から<b>300円で買う3点</b>に「買う」の印を付けます。迷ったらここだけ見ればOKです。</p>
+  <div class="bb" style="border-color:#7a3fb0;background:#f6f0fb">
+    <table>
+      <tr><td><small>3連単</small><br>1-3-4</td><td>6.6%</td><td>1,210円</td><td>－</td></tr>
+      <tr><td><small>3連複</small><br>1=3=4</td><td>16%</td><td>460円</td><td style="color:#7a3fb0">買う</td></tr>
+      <tr><td><small>2連単</small><br>1-3</td><td>21%</td><td>380円</td><td style="color:#7a3fb0">買う</td></tr>
+      <tr><td><small>2連複</small><br>1=3</td><td>26%</td><td>300円</td><td>－</td></tr>
+      <tr><td><small>穴（3連単）</small><br>4-6-1</td><td>0.6%</td><td>12,970円</td><td style="color:#7a3fb0">買う</td></tr>
+    </table>
+    <small style="color:var(--muted)">例：江戸川12R。左から「買い目・当たる確率・100円の払戻（推定）・300円で買うか」。この例では、3点のどれかが当たる確率は31%</small>
+  </div>
+  <ol class="marks">
+    <li><span class="num c1">1</span><div><b>当たっても300円に届かない目は後回し</b><span>上の例の2連複（300円）は、当たっても増えないので外れました</span></div></li>
+    <li><span class="num c2">2</span><div><b>「3点のどれかが当たる確率」がいちばん高い組み合わせを選ぶ</b><span>中身が重なる目は一緒に選びません。3連単1-3-4が当たるときは3連複1=3=4も必ず当たるので、代わりに穴が入りました</span></div></li>
+    <li><span class="num c3">3</span><div><b>「買う」の3点を100円ずつ買う</b><span>実際のオッズを下の本命・穴の欄に入れると、払戻が実オッズで出ます（「推定」の字が消えます）</span></div></li>
+  </ol>
+  <div class="tip warn"><b class="t">正直な話</b><span>「いちばん来そうな目」は人気なので配当は低めです。確率はアプリの推定で、ズバリ買い目も、長い目で見た回収率は100%に届かないと考えてください。</span></div>
+
+  <h3 style="font-size:18px;margin-top:6px">🟢🟠 本命と穴（自分で調整する買い方）</h3>
   <p class="lead">基本は「本命1点＋穴1点＝計200円」。最初からこの設定になっています。</p>
   <div class="betbox">
     <div class="bb" style="border-color:var(--l6);background:#f1fbf5"><h3>🟢 本命（堅い買い目）</h3><table><tr><td>1-3-2</td><td>100円</td></tr></table><small style="color:var(--muted)">いちばん当たりやすい1点。当たるのは10レースに1回くらい</small></div>
