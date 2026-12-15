@@ -595,7 +595,7 @@ function choFix(t){t=(t||'').replace(/\s/g,'');var m=t.match(/(\d{1,3})\/(\d{1,3
 function choLoad(){return window.Tesseract?Promise.resolve():new Promise(function(ok,ng){var s=document.createElement('script');s.src=CHO_LIB.script;s.onload=ok;s.onerror=function(){ng(new Error('読み取り部品を読み込めません（通信を確認してください）'))};document.head.appendChild(s)})}
 function choRead(file){
   return choLoad().then(function(){return new Promise(function(ok,ng){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ng(new Error('画像を開けません'))};im.src=URL.createObjectURL(file)})})
-  .then(function(im){var sc=Math.min(2.5,Math.max(1,2400/im.naturalWidth));var cv=choPrep(im,sc);
+  .then(function(im){var sc=Math.min(2.5,Math.max(1,3200/im.naturalWidth));var cv=choPrep(im,sc);
     var opt={};if(CHO_LIB.worker)opt.workerPath=CHO_LIB.worker;if(CHO_LIB.core)opt.corePath=CHO_LIB.core;if(CHO_LIB.lang)opt.langPath=CHO_LIB.lang;
     return Tesseract.createWorker('eng',1,opt).then(function(w){
       return w.setParameters({tessedit_char_whitelist:'0123456789/-',tessedit_pageseg_mode:'11'}).then(function(){return w.recognize(cv)}).then(function(r){
@@ -617,8 +617,9 @@ function choBuild(out){
   if(!full.length)return null;
   var head=full[0],nige=null,hi=out.indexOf(head),nx=out[hi+1];
   if(nx&&nx[0]&&nx[0].v&&nx.filter(function(c){return c.v}).length==1)nige=nx[0].v;
-  function vals(r){return r.map(function(c){return c.v})}
-  return{n:vals(head),nige:nige,rows:full.slice(1,5).map(vals)};
+  function vals(r,ok){return r.map(function(c){return c.v&&(!ok||c.v[0]<=c.v[1])?c.v:null})}
+  if(nige&&nige[0]>nige[1])nige=null;
+  return{n:vals(head,1),nige:nige,rows:full.slice(1,5).map(function(r,i){return vals(r,i<3)})};
 }
 /*CHO-END*/
 $('choFile').addEventListener('change',function(e){
