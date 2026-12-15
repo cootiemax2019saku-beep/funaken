@@ -243,6 +243,7 @@ tr.hit td:first-child::after{display:block;width:max-content;margin:3px 0 0}
 .group{border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .group.hit{border-left:5px solid var(--accent)}.group.val{border-left:5px solid #c58a00}#valBody{overflow-x:auto}#valBody td,#valBody th{padding-left:6px;padding-right:6px}#valBody td:first-child,#valBody th:first-child{padding-left:10px}.vbuy{font-weight:900;color:var(--solid)}.vno{color:var(--muted)}.hit-lv{padding:10px 12px;font-size:13px;border-top:1px solid var(--line)}.hit-lv b{font-size:15px}.hit-sub{padding:8px 12px;font-weight:900;font-size:14px;border-top:1px solid var(--line);background:var(--soft)}
 #rankMode button{font-size:13px;padding:0 2px}
+.group.zb{border-left:5px solid #7a3fb0;margin-bottom:12px}#zbBody table{width:100%;table-layout:auto}#zbBody td,#zbBody th{padding-left:6px;padding-right:6px}#zbBody td:first-child,#zbBody th:first-child{padding-left:10px}.zlab{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px}.zbuy{display:inline-block;font-size:11px;font-weight:900;color:#fff;background:#7a3fb0;border-radius:99px;padding:1px 8px}.zno{color:var(--muted);font-size:12px}
 .group.hon{border-left:5px solid var(--solid)}.group.ana{border-left:5px solid var(--rough)}
 .g-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--soft);flex-wrap:wrap}
 .g-head h3{font-size:15px;font-weight:900}
@@ -335,6 +336,10 @@ tr.hit td:first-child::after{content:"的中";margin-left:6px;font-family:var(--
 
 <section id="s-bets" aria-labelledby="h-b" hidden>
   <h2 id="h-b">買い目と資金配分</h2>
+  <div class="group zb">
+    <div class="g-head"><h3>ズバリ買い目（300円）</h3><span class="muted">券種ごとのいちばん来そうな1点</span></div>
+    <div id="zbBody"></div>
+  </div>
   <div class="tabs" id="tabs">
     <button class="tab" type="button" data-t="tri">3連単</button>
     <button class="tab" type="button" data-t="trio">3連複</button>
@@ -660,6 +665,43 @@ function hitTable(kind,list,RS){
     (lowPay?'払戻が'+cost+'円を下回りそうな目が'+lowPay+'点あります。当たっても増えない場合は、点数を減らしてください。':'')+'</div>';
   return h;
 }
+/* ズバリ買い目: 3連単・3連複・2連単・2連複の1番と、穴（推定100倍以上の3連単で1番来そうな目）。
+   300円で買う3点は、払戻が300円以上の目を優先し、「3点のどれかが当たる確率」がいちばん高い組み合わせを選ぶ。
+   どれかが当たる確率は3連単120通りの確率から正確に合計する（券種どうしの重なりも考慮される） */
+var ZB=[['tri','3連単','-'],['trio','3連複','='],['ex','2連単','-'],['quin','2連複','='],['ana','穴（3連単）','-']];
+function zbHit(kind,k,t){
+  if(kind=='tri'||kind=='ana')return k[0]==t[0]&&k[1]==t[1]&&k[2]==t[2];
+  if(kind=='ex')return k[0]==t[0]&&k[1]==t[1];
+  if(kind=='trio')return k.every(function(x){return t.indexOf(x)>=0});
+  return k.every(function(x){return x==t[0]||x==t[1]});
+}
+function zbPicks(C,fav){
+  var a=pickAna(C.tri,true,fav,{},100,1).picks[0];
+  return ZB.map(function(z){var c=z[0]=='ana'?a:C[z[0]][0];if(!c)return null;
+    var ro=S.day.odds[(z[0]=='ana'?'tri':z[0])+':'+c.k.join('')];
+    return{kind:z[0],lab:z[1],sep:z[2],k:c.k,p:c.p,o:ro||c.o,real:!!ro}}).filter(Boolean);
+}
+function zbAny(tri,set){return tri.reduce(function(s,t){return s+(set.some(function(c){return zbHit(c.kind,c.k,t.k)})?t.p:0)},0)}
+function zbChoose(tri,L){
+  var best=null;
+  for(var i=0;i<L.length;i++)for(var j=i+1;j<L.length;j++)for(var m=j+1;m<L.length;m++){
+    var set=[L[i],L[j],L[m]],ok=set.filter(function(c){return c.o*100>=300}).length,pa=zbAny(tri,set);
+    if(!best||ok>best.ok||(ok==best.ok&&pa>best.pa))best={set:set,ok:ok,pa:pa};
+  }
+  return best;
+}
+function drawZubari(C,fav,RS){
+  var L=zbPicks(C,fav),B=zbChoose(C.tri,L),ord=RS&&RS.ord.length==3?RS.ord.map(function(x){return x-1}):null;
+  if(!B){$('zbBody').innerHTML='<div class="hit-lv">買い目を出せませんでした。</div>';return}
+  var h='<table><thead><tr><th>買い目</th><th>確率</th><th>払戻</th><th>300円</th></tr></thead><tbody>';
+  L.forEach(function(c){var buy=B.set.indexOf(c)>=0;
+    h+='<tr'+(ord&&zbHit(c.kind,c.k,ord)?' class="hit"':'')+'><td><span class="zlab">'+c.lab+'</span><span class="combo">'+c.k.map(chip).join('<s>'+c.sep+'</s>')+'</span></td><td>'+pct(c.p)+'</td><td>'+yen(Math.round(c.o*10)*10)+(c.real?'':'<span class="zlab">推定</span>')+'</td><td>'+(buy?'<span class="zbuy">買う</span>':'<span class="zno">－</span>')+'</td></tr>'});
+  var pays=B.set.map(function(c){return c.o*100});
+  h+='</tbody></table><div class="hit-lv">「買う」の3点を100円ずつ（計300円）。<br>3点のどれかが当たる確率 <b>'+pct(B.pa)+'</b>　当たったときの払戻 <b>'+yen(Math.round(Math.min.apply(null,pays)/10)*10)+'〜'+yen(Math.round(Math.max.apply(null,pays)/10)*10)+'</b>'+
+    (B.ok<3?'<br>払戻が300円に届かない目も入っています。当たっても損になることがあります。':'')+
+    '<br><span class="zno">確率は予想の推定です。払戻は実オッズを入れるまで推定。どの買い方も長い目で見た回収率は100%未満です。</span></div>';
+  $('zbBody').innerHTML=h;
+}
 function drawHit(C,RS){$('hitBody').innerHTML=hitTable('quin',C.quin,RS)+hitTable('trio',C.trio,RS)+hitTable('tri',C.tri,RS)}
 /* お宝ねらい: 確率1〜3%の3連単で、実オッズ×確率が VT 以上の目だけ買う */
 var VT=1.2;
@@ -800,7 +842,7 @@ function render(){
   $('honBody').innerHTML=aH.length?tableFor(aH,T.sep,hf)+(aH.length<hon.length?'<div class="empty">予算が足りないため、確率の高い'+aH.length+'点に絞りました。</div>':''):'<div class="empty">本命に回す予算がありません。予算か配分を上げてください。</div>';
   $('anaBody').innerHTML=aA.length?tableFor(aA,T.sep,hf)+(aA.length<ana.length?'<div class="empty">予算が足りないため、確率の高い'+aA.length+'点に絞りました。</div>':(ana.length<nA?'<div class="empty">推定'+T.th+'倍以上の目は'+ana.length+'点だけでした。</div>':'')):
     '<div class="empty">'+(ana.length?'穴に回す予算がありません。予算か配分を見直してください。':'このレースには推定'+T.th+'倍以上の目が見当たりません。')+'</div>';
-  drawHit(C,RS);drawVal(C.tri,RS);
+  drawZubari(C,fav,RS);drawHit(C,RS);drawVal(C.tri,RS);
   drawRes(aH,aA,hf,RS);
   $('sampleBadge').hidden=!S.sample;
   $('barStatus').textContent=(S.pick&&!S.edited?S.venue+S.pick.no+'R・':'')+pill.textContent;
