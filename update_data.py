@@ -69,6 +69,29 @@ def unlzh(raw):
 # ---------------------------------------------------------------- 期別成績（平均ST）
 FAN_ROW = 416      # 1行の固定バイト数（2014年後期以降の公式レイアウト）
 FAN_ST_AT = 79     # 平均スタートタイミングの開始位置（3バイト、016 = 0.16）
+FAN_RUNS_AT = 72   # 出走回数（3バイト）
+FAN_CRS_AT = 82    # コース別成績の開始位置。1コースにつき13バイト×6
+#                    （進入回数3・複勝率4[0123=12.3%]・平均ST3・平均スタート順位3）
+COURSE = {}        # {登録番号: [[進入回数, 複勝率%, 平均ST]x6]}（load_avg_st が入れる）
+
+
+def fan_course(line):
+    """期別成績の1行からコース別成績を取り出す。形式が想定と違えば None。"""
+    out, total = [], 0
+    for c in range(6):
+        p = FAN_CRS_AT + 13 * c
+        n, r2, st = line[p:p + 3], line[p + 3:p + 7], line[p + 7:p + 10]
+        if not (n.isdigit() and r2.isdigit() and st.isdigit()):
+            return None
+        n, r2, st = int(n), int(r2) / 10, int(st) / 100
+        if r2 > 100 or st > 0.6:
+            return None
+        total += n
+        out.append([n, r2, st if n and st else None])
+    runs = line[FAN_RUNS_AT:FAN_RUNS_AT + 3]
+    if not runs.isdigit() or abs(total - int(runs)) > max(3, int(runs) * 0.1):
+        return None  # 進入回数の合計が出走回数と合わない＝位置がずれている
+    return out
 
 
 def load_avg_st(today):
@@ -88,7 +111,7 @@ def load_avg_st(today):
         except Exception as e:  # noqa: BLE001
             log("  期別成績の解凍に失敗", code, e)
             continue
-        st, rows = {}, 0
+        st, rows, crs = {}, 0, {}
         for line in data.split(b"\r\n"):
             if len(line) != FAN_ROW or not line[:4].isdigit():
                 continue
@@ -96,8 +119,17 @@ def load_avg_st(today):
             v = line[FAN_ST_AT:FAN_ST_AT + 3]
             if v.isdigit() and 3 <= int(v) <= 45:
                 st[int(line[:4])] = int(v) / 100
+            c = fan_course(line)
+            if c:
+                crs[int(line[:4])] = c
         if rows and len(st) >= rows * 0.6:
             log(f"期別成績 fan{code}: {rows}人中 {len(st)}人の平均STを取得")
+            if len(crs) >= rows * 0.8:
+                COURSE.clear()
+                COURSE.update(crs)
+                log(f"  コース別成績: {len(crs)}人分を取得")
+            else:
+                log(f"  コース別成績は形式が想定と違うため使いません（{len(crs)}/{rows}人）")
             return st, "fan" + code
         log(f"  fan{code} は形式が想定と違うため使いません（{rows}行 / ST {len(st)}件）")
     return {}, None
@@ -299,12 +331,12 @@ def hist_save(h):
 
 
 def hist_from_program(day, old):
-    """番組表を蓄積用の小さな形にする: [場, R, 締切, [[勝率,当地,モーター,ST]x6], 結果]"""
+    """番組表を蓄積用の小さな形にする: [場, R, 締切, [[勝率,当地,モーター,ST,登録番号]x6], 結果]"""
     keep = {(r[0], r[1]): r[4] for r in (old or {}).get("r", [])}
     rows = []
     for v in day["venues"]:
         for r in v["races"]:
-            boats = [[b["w"], b["l"], b["m"], b["st"]] for b in r["boats"]]
+            boats = [[b["w"], b["l"], b["m"], b["st"], b.get("reg")] for b in r["boats"]]
             rows.append([v["jcd"], r["no"], r["close"], boats, keep.get((v["jcd"], r["no"]))])
     return {"d": day["date"], "r": rows}
 
@@ -354,15 +386,33 @@ def main():
     else:
         log("今日・明日の番組表が取れませんでした。前回のデータをそのまま残します。")
 
+    # 1.5) 選手ごとのコース別成績（展開予想用）
+    if COURSE:
+        with open(os.path.join(os.path.dirname(OUT), "racers.json"), "w", encoding="utf-8") as f:
+            json.dump({"src": fan, "updated": now.strftime("%Y-%m-%d"), "r": {str(k): v for k, v in sorted(COURSE.items())}},
+                      f, separators=(",", ":"))
+        log("保存しました: racers.json", len(COURSE), "人")
+
     # 2) 過去分の番組表（さかのぼり取得を指定したときだけ）
     for back in range(backfill, 0, -1):
         d = today - dt.timedelta(days=back)
         ymd = d.strftime("%Y%m%d")
-        if hist_load(ymd):
+        old = hist_load(ymd)
+        if old and all(len(b) >= 5 for r in old["r"] for b in r[3]):
             continue
         day = load_day(d, st_map)
-        if day:
+        if not day:
+            continue
+        if not old:
             hist_save(hist_from_program(day, None))
+            continue
+        # 以前の形式（登録番号なし）の日は、成績の数字はそのままに登録番号だけ足す
+        regs = {(v["jcd"], r["no"]): [b.get("reg") for b in r["boats"]] for v in day["venues"] for r in v["races"]}
+        for r in old["r"]:
+            g = regs.get((r[0], r[1]))
+            if g and len(g) == len(r[3]):
+                r[3] = [b[:4] + [g[i]] for i, b in enumerate(r[3])]
+        hist_save(old)
 
     # 3) 結果の取り込み（昨日・今日、さかのぼり分）
     for back in range(max(backfill, 1), -1, -1):
