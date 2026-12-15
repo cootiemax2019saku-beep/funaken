@@ -82,7 +82,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
   <a href="#setup"><span class="lane c3">3</span>はじめての準備</a>
   <a href="#daily"><span class="lane c4">4</span>1日の流れ</a>
   <a href="#verdict"><span class="lane c5">5</span>判定の見方</a>
-  <a href="#bets"><span class="lane c6">6</span>買い目と200円</a>
+  <a href="#bets"><span class="lane c6">6</span>買い目と予算</a>
   <a href="#day"><span class="lane c1">7</span>当日情報を入れる</a>
   <a href="#cmp"><span class="lane c2">8</span>予想をくらべる</a>
   <a href="#rank"><span class="lane c3">9</span>結果と成績</a>
@@ -137,19 +137,19 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
         <div class="chips"><i class="on">住之江</i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="chips"><i>1R</i><i>2R</i><i>3R</i><i>4R</i><i class="on">5R</i><i>6R</i><i>7R</i><i>8R</i></div>
       </div>
-      <div class="p-tabs"><div style="color:#0b6f8c">出走表</div><div>判定</div><div>買い目</div><div>一覧</div></div>
+      <div class="p-tabs"><div style="color:#0b6f8c">出走表</div><div>狙い目</div><div>このレース</div><div>成績</div></div>
     </div>
     <ol class="marks">
-      <li><span class="num c3">A</span><div><b>上のバー</b><span>いま選んでいるレースと判定（例：住之江5R・堅い）</span></div></li>
+      <li><span class="num c3">A</span><div><b>上のバー</b><span>いま選んでいるレース（例：住之江5R・堅い）</span></div></li>
       <li><span class="num c4">B</span><div><b>画面の中身</b><span>下のタブで切り替わる。押したボタンは色が濃くなる</span></div></li>
-      <li><span class="num c5">C</span><div><b>下の4つのタブ</b><span>出走表・判定・買い目・一覧</span></div></li>
+      <li><span class="num c5">C</span><div><b>下の4つのタブ</b><span>出走表・狙い目・このレース・成績</span></div></li>
     </ol>
   </div>
   <div class="feats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
     <div class="feat"><h3>📋 出走表</h3><p>レースを選ぶ・当日情報を入れる・数字の確認</p></div>
-    <div class="feat"><h3>🎯 判定</h3><p>堅い／標準／荒れそう。アプリの予想と当日の予想の比較</p></div>
-    <div class="feat"><h3>🎫 買い目</h3><p>ズバリ買い目（300円）、本命と穴の買い目、オッズ、結果の入力</p></div>
-    <div class="feat"><h3>📊 一覧</h3><p>今日のランキングと予想の成績</p></div>
+    <div class="feat"><h3>🚦 狙い目</h3><p>今日のレースに「買い／様子見」の信号。当たりやすい順に並ぶ</p></div>
+    <div class="feat"><h3>🎫 このレース</h3><p>信号と、予算に合わせた買い目。くわしい判定・ほかの買い方・結果の入力もここ</p></div>
+    <div class="feat"><h3>📈 成績</h3><p>信号どおりに買っていたらどうだったか、予想の当たり具合</p></div>
   </div>
 </section>
 
@@ -201,19 +201,19 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
       <div class="chips"><i>1R</i><i>2R</i><i>3R</i><i>4R</i><i class="on">5R</i><i>6R</i><i>7R</i><i>8R</i></div>
       <small style="color:var(--muted)">小さな数字は締切時刻。過ぎたレースは薄く表示</small></div>
     <div class="arrow" aria-hidden="true">➜</div>
-    <div class="fbox"><h3><span class="num c2">2</span>判定が出る</h3>
-      <div><span class="pill" style="background:#c9f0d6">堅い</span> <small>1号艇が抜けている</small></div>
+    <div class="fbox"><h3><span class="num c2">2</span>信号が出る</h3>
+      <div><span class="pill" style="background:#c9f0d6">買い</span> <small>1号艇が抜けている</small></div>
       <div class="bars"><div><span class="lane c1" style="width:16px;height:16px;font-size:9px;border-width:1px">1</span><span style="width:90%"></span></div><div><span class="lane c2" style="width:16px;height:16px;font-size:9px;border-width:1px">2</span><span style="width:12%"></span></div><div><span class="lane c3" style="width:16px;height:16px;font-size:9px;border-width:1px">3</span><span style="width:20%"></span></div></div></div>
     <div class="arrow" aria-hidden="true">➜</div>
     <div class="fbox"><h3><span class="num c3">3</span>買い目を見る</h3>
-      <div class="bk" style="border-color:var(--l6);background:#e4f6ec">本命 1-3-2　100円</div>
-      <div class="bk" style="border-color:#f08c00;background:#fff1dd">穴　 3-5-1　100円</div>
-      <small style="color:var(--muted)">下の「買い目」タブで見る</small></div>
+      <div class="bk" style="border-color:#7a3fb0;background:#f6f0fb">予算 300円 → 3点</div>
+      <div class="bk" style="border-color:#7a3fb0;background:#f6f0fb">どれか当たる 66%</div>
+      <small style="color:var(--muted)">「このレース」で予算を選ぶだけ</small></div>
   </div>
   <ol class="marks">
-    <li><span class="num c1">朝</span><div><b>レースを選んで、アプリの予想を見る</b><span>「一覧」タブで狙うレースを決めてもOK。ここまでは入力なし</span></div></li>
-    <li><span class="num c5">前</span><div><b>直前情報を入れる（任意）</b><span>「出走表」タブに風・進入・展示を入力 → 「判定」タブで朝の予想とくらべる</span></div></li>
-    <li><span class="num c4">買</span><div><b>買い目を決める</b><span>本命1点＋穴1点の計200円が基本。実際のオッズも入れられる</span></div></li>
+    <li><span class="num c1">朝</span><div><b>レースを選んで、アプリの予想を見る</b><span>「狙い目」タブで「買い」のレースから選ぶのがおすすめ。ここまでは入力なし</span></div></li>
+    <li><span class="num c5">前</span><div><b>直前情報を入れる（任意）</b><span>「出走表」タブに風・進入・展示を入力 → 「このレース」の「くわしく」で朝の予想とくらべる</span></div></li>
+    <li><span class="num c4">買</span><div><b>買い目を決める</b><span>「このレース」で予算を選ぶと、その金額での買い目が出る</span></div></li>
     <li><span class="num c3">後</span><div><b>結果を入れる（任意）</b><span>着順を押すと、すぐ答え合わせ。今日の成績に貯まる</span></div></li>
   </ol>
   </section>
@@ -232,7 +232,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
 </style>
 <section class="sec" id="verdict">
   <div class="sec-h"><span class="lane c5">5</span><h2>判定の見方</h2></div>
-  <p class="lead">いちばん勝ちそうな艇（本命）の1着率で、3段階に分かれます。</p>
+  <p class="lead">「このレース」の「くわしく」を開くと出ます。いちばん勝ちそうな艇（本命）の1着率で、3段階に分かれます（上のバーの「堅い」などもこれです）。</p>
   <div class="meter">
     <div style="background:#ffd9dc"><b>荒れそう</b><small>1着率 45%未満</small><small>本命は見送りも選択肢</small><small>配分 5：5</small></div>
     <div style="background:#e8f1ff"><b>標準</b><small>45〜60%</small><small>2・3着は割れそう</small><small>配分 7：3</small></div>
@@ -264,28 +264,38 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
 .slider::after{content:"";position:absolute;left:calc(70% - 10px);top:-6px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--deep)}
 </style>
 <section class="sec" id="bets">
-  <div class="sec-h"><span class="lane c6">6</span><h2>買い目と200円</h2></div>
-  <h3 style="font-size:18px">🟣 ズバリ買い目（300円）</h3>
-  <p class="lead">「買い目」タブのいちばん上。<b>券種ごとに「いちばん来そうな1点」</b>を出し、その中から<b>300円で買う3点</b>に「買う」の印を付けます。迷ったらここだけ見ればOKです。</p>
+  <div class="sec-h"><span class="lane c6">6</span><h2>買い目と予算</h2></div>
+  <h3 style="font-size:18px">🚦 信号（買い・様子見・見送り）</h3>
+  <p class="lead">「このレース」のいちばん上と、「狙い目」の一覧に出ます。<b>当たったときに増えやすいレースかどうか</b>の目安です。</p>
+  <div class="bb" style="border-color:var(--deep);background:#fff">
+    <table>
+      <tr><td><b>信号</b></td><td>的中</td><td>もうけ</td><td>回収率</td></tr>
+      <tr><td><span class="pill" style="background:#c9f0d6;font-size:12px">買い</span></td><td>66%</td><td>42%</td><td>86%</td></tr>
+      <tr><td><span class="pill" style="background:#e9eef1;font-size:12px">様子見</span></td><td>57%</td><td>38%</td><td>81%</td></tr>
+      <tr><td><span class="pill" style="background:#ffd9dc;font-size:12px">見送り</span></td><td>53%</td><td>35%</td><td>77%</td></tr>
+    </table>
+    <small style="color:var(--muted)">12/2〜12/15の2,097レースで、信号どおり300円ずつ買ったときの結果（計算式はそれより前のデータだけで作り、あとの期間で確かめました）。「もうけ」は払戻が300円を上回った割合</small>
+  </div>
+
+  <h3 style="font-size:18px;margin-top:6px">🟣 ズバリ買い目（予算は自由）</h3>
+  <p class="lead">予算をボタン（100円〜1,000円）で選ぶか、100円単位で入れると、<b>その金額で買う目</b>が出ます。100円で1点、300円で3点…と増え、10点（1,000円）より上は、同じ目に上乗せします。</p>
   <div class="bb" style="border-color:#7a3fb0;background:#f6f0fb">
     <table>
-      <tr><td><small>3連単</small><br>1-3-4</td><td>6.6%</td><td>1,210円</td><td>－</td></tr>
-      <tr><td><small>3連複</small><br>1=3=4</td><td>16%</td><td>460円</td><td style="color:#7a3fb0">買う</td></tr>
-      <tr><td><small>2連単</small><br>1-3</td><td>21%</td><td>380円</td><td style="color:#7a3fb0">買う</td></tr>
-      <tr><td><small>2連複</small><br>1=3</td><td>26%</td><td>300円</td><td>－</td></tr>
-      <tr><td><small>穴（3連単）</small><br>4-6-1</td><td>0.6%</td><td>12,970円</td><td style="color:#7a3fb0">買う</td></tr>
+      <tr><td><small>2連複</small><br>1=2</td><td>100円</td><td>370円</td></tr>
+      <tr><td><small>2連複</small><br>1=4</td><td>100円</td><td>310円</td></tr>
+      <tr><td><small>2連複</small><br>1=5</td><td>100円</td><td>310円</td></tr>
     </table>
-    <small style="color:var(--muted)">例：江戸川12R。左から「買い目・当たる確率・100円の払戻（推定）・300円で買うか」。この例では、3点のどれかが当たる確率は31%</small>
+    <small style="color:var(--muted)">例：予算300円。左から「買い目・金額・当たったときの払戻（推定）」。この例では、どれか当たる確率は66%</small>
   </div>
   <ol class="marks">
-    <li><span class="num c1">1</span><div><b>当たっても300円に届かない目は後回し</b><span>上の例の2連複（300円）は、当たっても増えないので外れました</span></div></li>
-    <li><span class="num c2">2</span><div><b>「3点のどれかが当たる確率」がいちばん高い組み合わせを選ぶ</b><span>中身が重なる目は一緒に選びません。3連単1-3-4が当たるときは3連複1=3=4も必ず当たるので、代わりに穴が入りました</span></div></li>
-    <li><span class="num c3">3</span><div><b>「買う」の3点を100円ずつ買う</b><span>実際のオッズを下の本命・穴の欄に入れると、払戻が実オッズで出ます（「推定」の字が消えます）</span></div></li>
+    <li><span class="num c1">1</span><div><b>当たったら予算より増えやすい目を選ぶ</b><span>「当たる確率」だけで選ぶと、当たっても払戻が予算に届かないことが多かったため。500円では、もうけが出た割合が30%→38%に上がりました</span></div></li>
+    <li><span class="num c2">2</span><div><b>出す数字は「どれか当たる確率」</b><span>過去のレースで、予想した確率と実際に当たった割合がほぼ同じでした。「もうけが出る確率」は推定オッズのずれで高く出すぎるので、数字では出しません</span></div></li>
+    <li><span class="num c3">3</span><div><b>実際のオッズを入れると払戻が正確に</b><span>「ほかの買い方」の欄に実オッズを入れると、ここの払戻も実オッズになります（「推定」の字が消えます）</span></div></li>
   </ol>
-  <div class="tip warn"><b class="t">正直な話</b><span>「いちばん来そうな目」は人気なので配当は低めです。確率はアプリの推定で、ズバリ買い目も、長い目で見た回収率は100%に届かないと考えてください。</span></div>
+  <div class="tip warn"><b class="t">正直な話</b><span>信号が「買い」でも、どの予算でも、長い目で見た回収率は100%に届いていません（検証では77〜86%）。信号は「当たりやすさ・増えやすさ」を比べる目安で、もうけを約束するものではありません。予算を上げると当たりやすくなりますが、当たったときのもうけは小さくなります。</span></div>
 
-  <h3 style="font-size:18px;margin-top:6px">🟢🟠 本命と穴（自分で調整する買い方）</h3>
-  <p class="lead">基本は「本命1点＋穴1点＝計200円」。最初からこの設定になっています。</p>
+  <h3 style="font-size:18px;margin-top:6px">🟢🟠 本命と穴（「ほかの買い方」）</h3>
+  <p class="lead">「このレース」の「ほかの買い方」を開くと出ます。自分で点数や配分を調整したい人向けです。</p>
   <div class="betbox">
     <div class="bb" style="border-color:var(--l6);background:#f1fbf5"><h3>🟢 本命（堅い買い目）</h3><table><tr><td>1-3-2</td><td>100円</td></tr></table><small style="color:var(--muted)">いちばん当たりやすい1点。当たるのは10レースに1回くらい</small></div>
     <div class="bb" style="border-color:#f08c00;background:#fff8ee"><h3>🟠 穴（万舟狙い）</h3><small style="font-weight:700">狙い：3号艇のまくりを中心に</small><table><tr><td>3-5-1</td><td>100円</td></tr></table><small style="color:var(--muted)">推定100倍以上の中で、いちばん確率の高い1点。当たるのは120レースに1回くらい</small></div>
@@ -362,7 +372,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
 
 <section class="sec" id="cmp">
   <div class="sec-h"><span class="lane c2">8</span><h2>予想をくらべる</h2></div>
-  <p class="lead">当日情報を1つでも入れると、「判定」タブに朝の予想と当日の予想が並びます。</p>
+  <p class="lead">当日情報を1つでも入れると、「このレース」の「くわしく」に朝の予想と当日の予想が並びます。</p>
   <div class="cmpt" aria-label="予想の比較表のイラスト">
     <div></div><div><b>アプリの予想</b><small>朝のデータだけ</small></div><div class="dy"><b>当日の予想</b><small>当日情報を入れた後</small></div>
     <div style="background:#c9f0d6">堅い</div>
@@ -375,7 +385,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
   <ol class="marks">
     <li><span class="num c1">1</span><div><b>左右を見くらべる</b><span>▲▼は、当日情報でどれだけ変わったか。大きく変わったレースは要注意</span></div></li>
     <li><span class="num c2">2</span><div><b>「当日情報で入れた内容」で理由を確認</b><span>「3号艇が4コースに入る」「向かい風4m」など</span></div></li>
-    <li><span class="num c3">3</span><div><b>どちらの予想で買うかを選ぶ</b><span>「アプリの予想／当日の予想」のボタン。選んだほうが「買い目」タブに出る</span></div></li>
+    <li><span class="num c3">3</span><div><b>どちらの予想で買うかを選ぶ</b><span>「アプリの予想／当日の予想」のボタン。選んだほうで買い目が出る</span></div></li>
   </ol>
   <div class="tip"><b class="t">使い分け</b><span>左右がほぼ同じなら、朝の予想どおりで安心。大きく違うときは、当日の予想を優先するか、見送るかを考える材料になります。</span></div>
 </section>
@@ -406,13 +416,13 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
       </div>
     </div>
     <ol class="marks">
-      <li><span class="num c1">1</span><div><b>「買い目」タブのいちばん下へ</b><span>1着・2着・3着の順に、艇番のボタンを押す</span></div></li>
+      <li><span class="num c1">1</span><div><b>「このレース」のいちばん下へ</b><span>1着・2着・3着の順に、艇番のボタンを押す</span></div></li>
       <li><span class="num c2">2</span><div><b>払戻金を入れる（任意）</b><span>100円あたりの金額。入れると収支も出る</span></div></li>
       <li><span class="num c3">3</span><div><b>自動で保存</b><span>当たった買い目が緑になり「的中」の印。間違えたら「やり直す」</span></div></li>
     </ol>
   </div>
   <div class="tip"><b class="t">ポイント</b><span>当日情報を入れたレースは、<b>アプリの予想と当日の予想の両方</b>の当たり外れを記録します。どちらがよく当たるか、あとで分かります。</span></div>
-  <h3 style="font-size:18px;margin-top:6px">📊 一覧（今日の狙い目レース）</h3>
+  <h3 style="font-size:18px;margin-top:6px">📊 ほかの並べ方（「狙い目」→「ほかの並べ方」）</h3>
   <div class="two">
     <div class="rk"><h3 style="background:var(--l6)">堅いレース順</h3><ol>
       <li><em>1</em><span>浜名湖 6R<small>本命 1-2-4</small></span><span>90%</span></li>
@@ -423,16 +433,16 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
       <li><em>2</em><span>戸田 8R<small>本命 3-1-4</small></span><span>39%</span></li>
       <li><em>3</em><span>福岡 7R<small>本命 4-5-1</small></span><span>39%</span></li></ol></div>
   </div>
-  <p style="margin:-6px 0 0;font-size:13px;color:var(--muted)">例：12/13の表示。行を押すとそのレースの判定へ。締切を過ぎたレースは外れますが、結果を入れたレースは「本命的中／ハズレ」の印つきで残ります。</p>
-  <h3 style="font-size:18px;margin-top:6px">📈 予想の成績（「一覧」→「予想の成績」）</h3>
-  <p style="margin:0">いちばん上に「今日（手入力分）」、その下に公式結果での成績（昨日・7日・30日・90日）が出ます。</p>
+  <p style="margin:-6px 0 0;font-size:13px;color:var(--muted)">例：12/13の表示。行を押すとそのレースの画面へ。締切を過ぎたレースは外れますが、結果を入れたレースは「本命的中／ハズレ」の印つきで残ります。</p>
+  <h3 style="font-size:18px;margin-top:6px">📈 成績（「成績」タブ）</h3>
+  <p style="margin:0">公式結果での成績（昨日・7日・30日・90日）が出ます。いちばん上は「狙い目の信号の当たり具合」で、信号どおりに300円ずつ買っていたら、的中・もうけ・回収率がどうだったかが分かります。手入力した今日の結果は下のほうに出ます。</p>
   <div class="cards4">
     <div class="c4b"><small>本命の1着的中率</small><b>58%</b><small>予想の平均 58%</small></div>
     <div class="c4b"><small>本命3連単1点の回収率</small><b style="color:var(--l3)">85%</b><small>100%以上なら緑</small></div>
     <div class="c4b"><small>万舟になった割合</small><b>16%</b><small>予想の平均 15%</small></div>
     <div class="c4b"><small>穴1点の回収率</small><b style="color:var(--l3)">81%</b><small>100%未満は赤</small></div>
   </div>
-  <div class="tip"><b class="t">読み方</b><span>大きな数字と「予想の平均」が<b>近いほど予想が正確</b>。回収率は<b>100%が境目</b>。回収率は「買い目」タブの点数（基本は1点ずつ）で数えます。例は11/13〜12/12の30日分で、予想の調整に使った期間なので少し良く出ています。12/13以降の成績が本当の実力です。</span></div>
+  <div class="tip"><b class="t">読み方</b><span>大きな数字と「予想の平均」が<b>近いほど予想が正確</b>。回収率は<b>100%が境目</b>。本命・穴の回収率は「ほかの買い方」の点数（基本は1点ずつ）で数えます。例は11/13〜12/12の30日分で、予想の調整に使った期間なので少し良く出ています。12/13以降の成績が本当の実力です。</span></div>
 <div class="tip"><b class="t">データを渡す</b><span>「手入力データをコピー」を押してClaudeに貼り付けると、当日情報が実際に効いているかを確かめて、予想を調整できます。数十レース分あると判断しやすいです。</span></div>
 </section>
 
@@ -450,7 +460,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
   <div class="auto" aria-label="データの流れ"><span>🏁 ボートレース公式</span><i>➜</i><span>🤖 GitHub（毎日6・10・12・18時ごろ）</span><i>➜</i><span>📱 アプリ</span></div>
   <p style="margin:0;font-size:14px;color:var(--muted)">データは自動で取り込まれます。結果は翌朝に前日分が入ります。予想の計算式も、貯まった結果に合わせて週に1回、自動で調整されます。</p>
   <div class="faq">
-    <div><b>買い目が前の金額のまま</b><span>「買い目」タブで予算を200、点数を＋／−で1点ずつに直す</span></div>
+    <div><b>買い目が前の金額のまま</b><span>「このレース」→「ほかの買い方」で予算を200、点数を＋／−で1点ずつに直す</span></div>
     <div><b>「進入コースが重なっています」</b><span>進入の欄で、1〜6が1つずつになるように直す</span></div>
     <div><b>手入力した結果や当日情報が消えた</b><span>保存はその端末の中だけ。PCとiPhoneでは別々に保存される</span></div>
     <div><b>新しい機能が出てこない</b><span>PCはF5で再読み込み。iPhoneはアプリを完全に閉じて開き直す（2回やると切り替わることが多い）</span></div>
