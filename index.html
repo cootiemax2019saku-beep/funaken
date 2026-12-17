@@ -987,12 +987,13 @@ function getJSON(path){
     fetch(bases[i]+path+q,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(ok).catch(function(){next(i+1)});
   })(0)});
 }
+/* 成績で使う日だけ読む（期間を切り替えたら足りない日を追加で読む）。過去2年分を毎回読まない */
 function loadHist(){
   if(HIST.loading)return;HIST.loading=true;HIST.err=null;
-  getJSON('history/index.json').then(function(ix){
+  (HIST.index?Promise.resolve(HIST.index):getJSON('history/index.json')).then(function(ix){
     HIST.index=ix;var t=jstNow().ymd;
-    var want=ix.dates.filter(function(d){return d<t}).slice(-90).filter(function(d){return!HIST.days[d]});
-    return Promise.all(want.map(function(d){return getJSON('history/'+d+'.json').then(function(x){HIST.days[d]=x}).catch(function(){})}));
+    var want=ix.dates.filter(function(d){return d<t}).slice(-SSPAN).filter(function(d){return!HIST.days[d]});
+    return Promise.all(want.map(function(d){return getJSON('history/'+d+'.json').then(function(x){HIST.days[d]=x}).catch(function(){HIST.days[d]={r:[]}})}));
   }).then(function(){HIST.loading=false;if(!$('s-rank').hidden)drawStats()}).catch(function(){HIST.loading=false;HIST.err=1;if(!$('s-rank').hidden)drawStats()});
 }
 function venueIn1(jcd){var v=VENUES[jcd-1];return v?v[1]:55}
@@ -1052,7 +1053,9 @@ function drawStats(){
   var body=$('statsBody');
   if(PLOG===undefined){PLOG=null;getJSON('params_log.json').then(function(d){PLOG=Array.isArray(d)?d:[];if(!$('s-rank').hidden)drawStats()}).catch(function(){PLOG=[]})}
   if(!HIST.index){body.innerHTML='<p class="muted" style="margin:0">'+(HIST.err?'成績データがまだありません。結果は毎朝の自動更新で前日分から貯まっていきます。':'成績データを読み込み中…')+'</p>'+tm;if(!HIST.err)loadHist();return}
-  var t=jstNow().ymd,all=HIST.index.dates.filter(function(d){return d<t&&HIST.days[d]}),dates=all.slice(-SSPAN);
+  var t=jstNow().ymd,need=HIST.index.dates.filter(function(d){return d<t}).slice(-SSPAN);
+  if(need.some(function(d){return!HIST.days[d]})){body.innerHTML='<p class="muted" style="margin:0">成績データを読み込み中…</p>'+tm;loadHist();return}
+  var all=need,dates=need;
   var E=[];dates.forEach(function(d){HIST.days[d].r.forEach(function(r){var e=evalRace(r);if(e){e.d=d;E.push(e)}})});
   if(!E.length){body.innerHTML='<p class="muted" style="margin:0">この期間に結果の出たレースがまだありません。'+(HIST.loading?'（読み込み中…）':'')+'</p>'+tm;return}
   function sum(a,f){return a.reduce(function(s,x){return s+f(x)},0)}

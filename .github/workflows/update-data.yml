@@ -7,11 +7,6 @@ on:
     - cron: "20 3 * * *"
     - cron: "20 9 * * *"
   workflow_dispatch:
-    inputs:
-      backfill_days:
-        description: "過去何日分の番組表と結果をさかのぼって取り込むか（0〜60）"
-        required: false
-        default: "0"
 
 permissions:
   contents: write
@@ -35,8 +30,6 @@ jobs:
         run: pip install lhafile
 
       - name: 公式データを取得して変換
-        env:
-          BACKFILL_DAYS: ${{ github.event.inputs.backfill_days || '0' }}
         run: python update_data.py
 
       - name: 変わっていれば保存

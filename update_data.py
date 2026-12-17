@@ -22,10 +22,14 @@ import time
 import urllib.error
 import urllib.request
 
-import lhafile
+try:
+    import lhafile
+except ImportError:  # 手元の確認用（lhafile が使えない環境では tar で解凍する）
+    lhafile = None
 
 JST = dt.timezone(dt.timedelta(hours=9))
 UA = "Mozilla/5.0 (funaken-board data updater; personal use)"
+DELAY = 2          # 公式サーバーへのリクエストの間隔（秒）。過去分の取り込み（backfill.py）では3秒
 VENUES = ["桐生", "戸田", "江戸川", "平和島", "多摩川", "浜名湖", "蒲郡", "常滑", "津", "三国", "びわこ", "住之江",
           "尼崎", "鳴門", "丸亀", "児島", "宮島", "徳山", "下関", "若松", "芦屋", "福岡", "唐津", "大村"]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "races.json")
@@ -43,24 +47,35 @@ def fetch(urls):
                 req = urllib.request.Request(url, headers={"User-Agent": UA})
                 with urllib.request.urlopen(req, timeout=30) as r:
                     body = r.read()
-                time.sleep(2)
+                time.sleep(DELAY)
                 if body[2:5] == b"-lh" or body[2:4] == b"-l":
                     return body
                 log("  LZHではない応答:", url, body[:40])
                 break
             except urllib.error.HTTPError as e:
-                time.sleep(2)
+                time.sleep(DELAY)
                 if e.code == 404:
                     log("  まだ公開されていません:", url)
                     break
                 log("  HTTPエラー", e.code, url)
             except Exception as e:  # noqa: BLE001
-                time.sleep(2)
+                time.sleep(DELAY)
                 log("  取得失敗", type(e).__name__, url)
     return None
 
 
 def unlzh(raw):
+    if lhafile is None:
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            src = os.path.join(td, "a.lzh")
+            with open(src, "wb") as f:
+                f.write(raw)
+            subprocess.check_call(["tar", "-xf", src, "-C", td])
+            name = [n for n in os.listdir(td) if n != "a.lzh"][0]
+            with open(os.path.join(td, name), "rb") as f:
+                return f.read()
     f = lhafile.Lhafile(io.BytesIO(raw))
     name = f.infolist()[0].filename
     return f.read(name)
@@ -161,6 +176,7 @@ def racer(line):
     try:
         lane, reg = int(b[0:1]), int(b[2:6])
         name = b[6:14].decode("cp932").replace("　", "").strip()
+        age, branch, weight = b[14:16].decode("cp932"), b[16:20].decode("cp932").replace("　", ""), b[20:22].decode("cp932")
         cls = b[22:24].decode("cp932")
         rest = hankaku(b[24:].decode("cp932", errors="replace"))
         if cls not in ("A1", "A2", "B1", "B2"):
@@ -171,12 +187,19 @@ def racer(line):
             return None
         lane, reg = int(m.group(1)), int(m.group(2))
         name = m.group(3).replace(" ", "").strip()
+        age, branch, weight = m.group(4), m.group(5).strip(), m.group(6)
         cls, rest = m.group(7), m.group(8)
     n = RE_NUMS.match(rest)
     if not n:
         return None
+    tail = rest[n.end():]
+    num = lambda x: int(x) if x.strip().isdigit() else None  # noqa: E731
+    # 段階2以降の分析用（番組表から取れる追加項目）:
+    # [年齢, 支部, 体重, 級別, 全国2連率, 当地2連率, モーター番号, ボート番号, ボート2連率, 今節成績, 早見]
+    x = [num(age), branch, num(weight), cls, float(n.group(2)), float(n.group(4)), int(n.group(5)),
+         int(n.group(7)), float(n.group(8)), tail[1:13].rstrip(), num(tail[13:15])]
     return {"lane": lane, "reg": reg, "name": name, "cls": cls,
-            "w": float(n.group(1)), "l": float(n.group(3)), "m": float(n.group(6))}
+            "w": float(n.group(1)), "l": float(n.group(3)), "m": float(n.group(6)), "x": x}
 
 
 def parse_program(text, st_map):
@@ -217,7 +240,7 @@ def parse_venue(jcd, lines, st_map):
                 if r and r["lane"] not in boats:
                     st = st_map.get(r["reg"])
                     boats[r["lane"]] = {"name": r["name"], "cls": r["cls"], "reg": r["reg"],
-                                        "w": r["w"], "l": r["l"], "m": r["m"], "st": st}
+                                        "w": r["w"], "l": r["l"], "m": r["m"], "st": st, "x": r["x"]}
         if len(boats) == 6:
             races.append({"no": int(m.group(1)), "title": re.sub(r"\s+", " ", m.group(2)).strip(),
                           "dist": int(m.group(3)), "close": m.group(4),
@@ -330,15 +353,186 @@ def hist_save(h):
         json.dump(h, f, ensure_ascii=False, separators=(",", ":"))
 
 
-def hist_from_program(day, old):
-    """番組表を蓄積用の小さな形にする: [場, R, 締切, [[勝率,当地,モーター,ST,登録番号]x6], 結果]"""
+def hist_from_program(day, old, st_map=None):
+    """番組表を蓄積用の小さな形にする: [場, R, 締切, [[勝率,当地,モーター,ST,登録番号]x6], 結果]
+    ST は st_map（そのレース日に使われていた期別成績）から入れる。"""
     keep = {(r[0], r[1]): r[4] for r in (old or {}).get("r", [])}
     rows = []
     for v in day["venues"]:
         for r in v["races"]:
-            boats = [[b["w"], b["l"], b["m"], b["st"], b.get("reg")] for b in r["boats"]]
+            boats = [[b["w"], b["l"], b["m"], (st_map.get(b.get("reg")) if st_map is not None else b["st"]), b.get("reg")] for b in r["boats"]]
             rows.append([v["jcd"], r["no"], r["close"], boats, keep.get((v["jcd"], r["no"]))])
     return {"d": day["date"], "r": rows}
+
+
+# ---------------------------------------------------------------- 未来の情報を混ぜない期別成績
+# 期別成績 fanYYMM は、算出期間（例 fan2410 = 2024/5/1〜10/31）のあと11月下旬ごろ公開され、
+# 公式の級別は翌年1〜6月に使われる（fanYY04 は同年7〜12月）。過去のレースには
+# 「そのレースの日に使われていた期」のファイルだけを使う。公開前のファイルは絶対に使わない。
+FAN_DIR = os.path.join(os.path.dirname(OUT), "fan")
+FAN_CACHE = {}
+
+
+def fan_code_for(d):
+    """レース日 d に使われていた期別成績のコード（1〜6月→前年10月、7〜12月→同年4月）"""
+    return f"{(d.year - 1) % 100:02d}10" if d.month <= 6 else f"{d.year % 100:02d}04"
+
+
+def fan_parse(data, code):
+    """期別成績 -> {登録番号: [平均ST, 登録期, 級別, コース別[[進入回数,2連対率,平均ST]x6] or None]}"""
+    out, meta = {}, None
+    for line in data.split(b"\r\n"):
+        if len(line) != FAN_ROW or not line[:4].isdigit():
+            continue
+        v = line[FAN_ST_AT:FAN_ST_AT + 3]
+        st = int(v) / 100 if v.isdigit() and 3 <= int(v) <= 45 else None
+        ki = int(line[195:198]) if line[195:198].isdigit() else None
+        out[str(int(line[:4]))] = [st, ki, line[39:41].decode("cp932", "replace"), fan_course(line)]
+        if meta is None and line[174:178].isdigit():
+            meta = {"year": int(line[174:178]), "half": int(line[178:179]), "from": line[179:187].decode(), "to": line[187:195].decode()}
+    # 形式の確認: 例 fan2410 は 2025年前期（算出 2024/5/1〜10/31）
+    yy, mm = int(code[:2]), int(code[2:])
+    want = (2000 + yy + 1, 1) if mm == 10 else (2000 + yy, 2)
+    if not meta or (meta["year"], meta["half"]) != want or sum(1 for x in out.values() if x[0]) < len(out) * 0.6:
+        raise ValueError(f"fan{code} の形式が想定と違います {meta}")
+    return {"code": "fan" + code, "meta": meta, "r": out}
+
+
+def fan_load(code):
+    """期別成績を data/fan/ の保存分から読む。無ければ公式から1回だけ取って保存する。"""
+    if code in FAN_CACHE:
+        return FAN_CACHE[code]
+    path = os.path.join(FAN_DIR, "fan" + code + ".json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            FAN_CACHE[code] = json.load(f)
+            return FAN_CACHE[code]
+    except (OSError, ValueError):
+        pass
+    raw = fetch(["https://www.boatrace.jp/static_extra/pc_static/download/data/kibetsu/fan" + code + ".lzh"])
+    if not raw:
+        FAN_CACHE[code] = None
+        return None
+    fan = fan_parse(unlzh(raw), code)
+    os.makedirs(FAN_DIR, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(fan, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"期別成績 fan{code} を保存: {len(fan['r'])}人（算出 {fan['meta']['from']}〜{fan['meta']['to']}）")
+    FAN_CACHE[code] = fan
+    return fan
+
+
+def fan_st_for(d):
+    """レース日 d の時点で使えた平均ST {登録番号: ST}、とその出どころ"""
+    fan = fan_load(fan_code_for(d))
+    if not fan:
+        return {}, None
+    return {int(k): v[0] for k, v in fan["r"].items() if v[0]}, fan["code"]
+
+
+# ---------------------------------------------------------------- 結果ファイルの追加項目（天候・風・波・各艇の展示/進入/ST/着順）
+RE_K_RACE = re.compile(r"^\s*(\d{1,2})R\s+.*?H\s*\d{3,4}m\s+(\S+)\s+風\s+(\S+)\s+(\d+)m\s+波\s+(\d+)cm")
+RE_K_BOAT = re.compile(r"^\s{1,3}(0[1-6]|[SFLK]\d?|欠)\s+([1-6])\s+(\d{4})\s")
+RE_K_TAIL = re.compile(r"(\d{1,3})\s+(\d{1,3})\s+(\d\.\d\d|K\s*\.|\.)\s+([1-6]|K\s*\.|\.)?\s*([FL]?\d?\.\d\d|K\s*\.|\.|L)?")
+RE_POP = {"t3": r"3連単\s+\S+\s+\d+\s+人気\s+(\d+)", "f3": r"3連複\s+\S+\s+\d+\s+人気\s+(\d+)",
+          "t2": r"2連単\s+\S+\s+\d+\s+人気\s+(\d+)", "f2": r"2連複\s+\S+\s+\d+\s+人気\s+(\d+)"}
+
+
+def parse_results_ex(text):
+    """競走成績 -> {(場, R): {"wx":天候,"wd":風向,"ws":風速m,"wv":波cm,"b":{艇:[着,展示,進入,ST]},"pop":{券種:人気}}}"""
+    out, cur = {}, None
+    rk = None
+    for raw_line in text.splitlines():
+        if "KBGN" in raw_line:
+            m = re.match(r"\s*(\d{1,2})", raw_line)
+            cur, rk = (int(m.group(1)) if m else None), None
+            continue
+        if "KEND" in raw_line:
+            cur, rk = None, None
+            continue
+        if cur is None:
+            continue
+        l = hankaku(raw_line).replace("\u3000", " ")
+        m = RE_K_RACE.match(l)
+        if m:
+            rk = (cur, int(m.group(1)))
+            out[rk] = {"wx": m.group(2), "wd": m.group(3), "ws": int(m.group(4)), "wv": int(m.group(5)), "b": {}, "pop": {}}
+            continue
+        if rk is None:
+            continue
+        b = RE_K_BOAT.match(l)
+        if b:
+            t = RE_K_TAIL.search(l, b.end())
+            fin = b.group(1)
+            ex = crs = st = None
+            if t:
+                ex = float(t.group(3)) if re.match(r"\d\.\d\d$", t.group(3)) else None
+                crs = int(t.group(4)) if t.group(4) and t.group(4).isdigit() else None
+                stv = (t.group(5) or "").replace(" ", "")
+                st = stv if re.match(r"^[FL]?\d?\.\d\d$", stv) else None
+            out[rk]["b"][int(b.group(2))] = [fin, ex, crs, st]
+            continue
+        for k, rx in RE_POP.items():
+            pm = re.search(rx, l)
+            if pm:
+                out[rk]["pop"][k] = int(pm.group(1))
+    return out
+
+
+# ---------------------------------------------------------------- 追加項目の保存（data/history_ex、アプリは読まない）
+HIST_EX = os.path.join(os.path.dirname(OUT), "history_ex")
+EX_KEYS = {"b": ["年齢", "支部", "体重", "級別", "全国2連率", "当地2連率", "モーター番号", "ボート番号", "ボート2連率", "今節成績", "早見", "登録期"],
+           "k": ["着", "展示タイム", "進入コース", "スタートタイミング"],
+           "race": ["レース名", "距離", "番組表の追加項目(艇1〜6)", "結果の追加項目"]}
+
+
+def ex_load(ymd):
+    try:
+        with open(os.path.join(HIST_EX, ymd + ".json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def ex_save(ex):
+    os.makedirs(HIST_EX, exist_ok=True)
+    ex["r"].sort(key=lambda x: (x[0], x[1]))
+    with open(os.path.join(HIST_EX, ex["d"] + ".json"), "w", encoding="utf-8") as f:
+        json.dump(ex, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def ex_merge(ymd, fan_code, day=None, kex=None):
+    """番組表(day)や結果(kex)の追加項目を、その日の history_ex に足す"""
+    ex = ex_load(ymd) or {"d": ymd, "keys": EX_KEYS, "r": []}
+    if fan_code:
+        ex["fan"] = fan_code
+    rows = {(r[0], r[1]): r for r in ex["r"]}
+    fan = FAN_CACHE.get(fan_code[3:]) if fan_code else None
+    if day:
+        for v in day["venues"]:
+            for r in v["races"]:
+                row = rows.setdefault((v["jcd"], r["no"]), [v["jcd"], r["no"], None, None, None, None])
+                row[2], row[3] = r["title"], r["dist"]
+                bx = []
+                for b in r["boats"]:
+                    f = fan and fan["r"].get(str(b.get("reg")))
+                    bx.append((b.get("x") or []) + [f[1] if f else None])
+                row[4] = bx
+    if kex:
+        for key, k in kex.items():
+            row = rows.setdefault(key, [key[0], key[1], None, None, None, None])
+            row[5] = {"wx": k["wx"], "wd": k["wd"], "ws": k["ws"], "wv": k["wv"], "pop": k["pop"],
+                      "b": [k["b"].get(i) for i in range(1, 7)]}
+    ex["r"] = list(rows.values())
+    ex_save(ex)
+
+
+def write_index(now):
+    if os.path.isdir(HIST):
+        dates = sorted(fn[:8] for fn in os.listdir(HIST) if re.match(r"^\d{8}\.json$", fn))
+        with open(os.path.join(HIST, "index.json"), "w", encoding="utf-8") as f:
+            json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "dates": dates}, f)
+        log(f"蓄積: {len(dates)}日分")
 
 
 def maybe_tune(now):
@@ -367,18 +561,26 @@ def maybe_tune(now):
 def main():
     now = dt.datetime.now(JST)
     today = now.date()
-    backfill = max(0, min(60, int(os.environ.get("BACKFILL_DAYS") or 0)))
     st_map, fan = load_avg_st(today)
 
     # 1) 今日・明日の番組表（アプリの「レースを選ぶ」用）
+    # アプリの予想と蓄積は、どちらも「その日に使われていた期の平均ST」で揃える（学習と同じ条件）
     days = []
     for add in (0, 1):
-        day = load_day(today + dt.timedelta(days=add), st_map)
+        d = today + dt.timedelta(days=add)
+        hst, hfan = fan_st_for(d)
+        day = load_day(d, hst or st_map)
         if day:
             days.append(day)
-            hist_save(hist_from_program(day, hist_load(day["date"])))
+            hist_save(hist_from_program(day, hist_load(day["date"]), hst or None))
+            ex_merge(day["date"], hfan, day=day)
     if days:
-        out = {"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "st_source": fan, "days": days}
+        for day in days:
+            for v in day["venues"]:
+                for r in v["races"]:
+                    for b in r["boats"]:
+                        b.pop("x", None)
+        out = {"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "st_source": "fan" + fan_code_for(today), "days": days}
         os.makedirs(os.path.dirname(OUT), exist_ok=True)
         with open(OUT, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
@@ -386,54 +588,36 @@ def main():
     else:
         log("今日・明日の番組表が取れませんでした。前回のデータをそのまま残します。")
 
-    # 1.5) 選手ごとのコース別成績（展開予想用）
+    # 1.5) 選手ごとのコース別成績（出走表の表示用。最新の期別成績）
     if COURSE:
         with open(os.path.join(os.path.dirname(OUT), "racers.json"), "w", encoding="utf-8") as f:
             json.dump({"src": fan, "updated": now.strftime("%Y-%m-%d"), "r": {str(k): v for k, v in sorted(COURSE.items())}},
                       f, separators=(",", ":"))
         log("保存しました: racers.json", len(COURSE), "人")
 
-    # 2) 過去分の番組表（さかのぼり取得を指定したときだけ）
-    for back in range(backfill, 0, -1):
+    # 2) 結果の取り込み（昨日・今日）。過去2年分のさかのぼりは backfill.py が別に行う
+    for back in (1, 0):
         d = today - dt.timedelta(days=back)
         ymd = d.strftime("%Y%m%d")
-        old = hist_load(ymd)
-        if old and all(len(b) >= 5 for r in old["r"] for b in r[3]):
-            continue
-        day = load_day(d, st_map)
-        if not day:
-            continue
-        if not old:
-            hist_save(hist_from_program(day, None))
-            continue
-        # 以前の形式（登録番号なし）の日は、成績の数字はそのままに登録番号だけ足す
-        regs = {(v["jcd"], r["no"]): [b.get("reg") for b in r["boats"]] for v in day["venues"] for r in v["races"]}
-        for r in old["r"]:
-            g = regs.get((r[0], r[1]))
-            if g and len(g) == len(r[3]):
-                r[3] = [b[:4] + [g[i]] for i, b in enumerate(r[3])]
-        hist_save(old)
-
-    # 3) 結果の取り込み（昨日・今日、さかのぼり分）
-    for back in range(max(backfill, 1), -1, -1):
-        d = today - dt.timedelta(days=back)
-        h = hist_load(d.strftime("%Y%m%d"))
+        h = hist_load(ymd)
         if not h or all(r[4] for r in h["r"]):
             continue
-        res = load_results(d)
-        if not res:
+        ym, ymd6 = d.strftime("%Y%m"), d.strftime("%y%m%d")
+        path = f"/od2/K/{ym}/k{ymd6}.lzh"
+        raw = fetch(["https://www1.mbrace.or.jp" + path, "http://www1.mbrace.or.jp" + path])
+        if not raw:
             continue
+        text = unlzh(raw).decode("cp932", errors="replace")
+        res = parse_results(text)
+        log(f"競走成績 {d:%Y-%m-%d}: {len(res)}レースの結果")
         for r in h["r"]:
             if not r[4] and (r[0], r[1]) in res:
                 r[4] = res[(r[0], r[1])]
         hist_save(h)
+        ex_merge(ymd, None, kex=parse_results_ex(text))
 
-    # 4) 目次
-    if os.path.isdir(HIST):
-        dates = sorted(fn[:8] for fn in os.listdir(HIST) if re.match(r"^\d{8}\.json$", fn))
-        with open(os.path.join(HIST, "index.json"), "w", encoding="utf-8") as f:
-            json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "dates": dates}, f)
-        log(f"蓄積: {len(dates)}日分")
+    # 3) 目次
+    write_index(now)
 
     try:
         maybe_tune(now)

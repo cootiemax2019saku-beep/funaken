@@ -1,0 +1,58 @@
+name: 過去データ取り込み
+
+# 過去約2年分の番組表と競走成績を、1回30日分ずつさかのぼって取り込む（backfill.py）。
+# 進み具合は data/backfill_state.json。終わったあとは何もせずに終わる。
+# 通常の「舟券データ更新」（JST 6:20 / 9:50 / 12:20 / 18:20）と時間をずらし、
+# 同じ concurrency グループで同時には動かないようにしている。
+on:
+  schedule:
+    - cron: "40 17 * * *"   # JST 2:40
+    - cron: "40 5 * * *"    # JST 14:40
+    - cron: "40 13 * * *"   # JST 22:40
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 終わっていれば何もしない
+        id: check
+        run: |
+          python3 -c "import json,sys; s=json.load(open('data/backfill_state.json')); sys.exit(0 if s['next']>=s['start'] else 1)" && echo "todo=1" >> "$GITHUB_OUTPUT" || echo "取り込みは完了しています"
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.todo == '1'
+        with:
+          python-version: "3.12"
+
+      - name: 必要な部品を入れる
+        if: steps.check.outputs.todo == '1'
+        run: pip install lhafile
+
+      - name: 過去の番組表と結果を取り込む
+        if: steps.check.outputs.todo == '1'
+        run: python backfill.py
+
+      - name: 変わっていれば保存
+        if: steps.check.outputs.todo == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "変更なし"
+          else
+            git commit -m "過去データを取り込み"
+            git pull --rebase -X theirs
+            git push
+          fi
