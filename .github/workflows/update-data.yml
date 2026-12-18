@@ -32,6 +32,14 @@ jobs:
       - name: 公式データを取得して変換
         run: python update_data.py
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # その日の朝にアプリが出していた買い目（万舟タブの2つの作戦）を記録し、結果が入ったら当たり外れを付ける
+      - name: その日の買い目を記録
+        run: node record.js
+
       - name: 変わっていれば保存
         run: |
           git config user.name "github-actions[bot]"

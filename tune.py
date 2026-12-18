@@ -209,6 +209,10 @@ def run(data_dir, today=None, log=print):
     keep = (cur or {}).get('P') or {}
     Pall['ex'] = keep.get('ex', -3)
     Pall['oc'] = keep.get('oc', {"tri": 1, "trio": 1.1, "ex": 1.1, "quin": 1.17})
+    # 当日情報（展示タイムの2・3着への効き、風・波）の係数は段階Bで過去の実データから決めた値。週1の調整では変えずに引き継ぐ
+    for k in ('exk', 'dw', 'dv'):
+        if k in keep:
+            Pall[k] = keep[k]
     out = {"fitted": today.strftime('%Y-%m-%d'), "through": days[-1], "races": len(R), "days": len(days),
            "check": extra, "P": Pall, "V": {str(k): round(v, 3) for k, v in Vall.items()}}
     json.dump(out, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
