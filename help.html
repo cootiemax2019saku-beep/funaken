@@ -282,13 +282,32 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
     <li><span class="num c3">3</span><div><b>平均払戻（推定）・推定払戻</b><span>当たったときの払戻の目安。推定オッズは高めに出るくせがあるので、過去の実際の払戻に合わせて補正しています</span></div></li>
     <li><span class="num c4">4</span><div><b>累計</b><span>上から順に買ったとき、どれか当たる確率</span></div></li>
   </ol>
-  <h3 style="font-size:18px;margin-top:6px">🟠 万舟タブ</h3>
+  <h3 style="font-size:18px;margin-top:6px">🟠 万舟タブ（的中重視／万舟重視）</h3>
+  <p style="margin:0">いちばん上で作戦を選び、その下で<b>目標の当たる確率</b>を選びます。アプリが3連単の目を、来る確率の高い順に、目標に届くまで選びます。</p>
+  <div class="bb" style="border-color:var(--deep);background:#fff">
+    <table>
+      <tr><td><b>作戦</b></td><td>選ぶ目</td><td>目標（初期値）</td><td>上限</td></tr>
+      <tr><td>的中重視（中穴）</td><td>3連単。当たっても買った合計を下回る目（トリガミ）は入れない</td><td>20%／<b>33%</b>／50%</td><td>12点</td></tr>
+      <tr><td>万舟重視</td><td>推定100倍以上の3連単だけ</td><td>5%／<b>10%</b>／15%</td><td>20点</td></tr>
+    </table>
+  </div>
   <ol class="marks">
-    <li><span class="num c1">1</span><div><b>万舟率</b><span>3連単が100倍以上で決まる確率。当日情報を入れると「当日情報のあと」も出ます。20%以上はオレンジ</span></div></li>
-    <li><span class="num c2">2</span><div><b>荒れ要素チェック</b><span>当てはまる項目に ✓。右の数字は、過去5,705レースで実際に万舟になった割合（当てはまる／当てはまらない）。全体は約16.5%。「未検証」はまだ確かめていない項目</span></div></li>
-    <li><span class="num c3">3</span><div><b>万舟フォーメーション</b><span>推定100倍以上の目だけで、1着1艇・2着3艇・3着4艇。点数・どれか当たる確率・平均払戻（推定）が出ます</span></div></li>
-    <li><span class="num c4">4</span><div><b>実オッズで判定（お宝ねらい）</b><span>実際のオッズを入れると、確率のわりに配当が高い目だけ「買い」、それ以外は「見送り」</span></div></li>
+    <li><span class="num c1">1</span><div><b>このレースのおすすめ</b><span>「○点（○円）・当たる確率○%（約○レースに1回）・当たれば○円〜○円」。払戻は推定の目安です</span></div></li>
+    <li><span class="num c2">2</span><div><b>バーと「目標」の線</b><span>当たる確率が目標の線を越えていれば緑（万舟重視はオレンジ）のバーが線の右まで伸びます</span></div></li>
+    <li><span class="num c3">3</span><div><b>緑の「買い」／灰色の「見送り」</b><span>上限の点数までに目標に届かないレースは「見送り」。参考として上限まで選んだ場合を小さく出します</span></div></li>
+    <li><span class="num c4">4</span><div><b>買い目一覧</b><span>確率・推定払戻・累計（上から順に買ったとき、どれか当たる確率）。実オッズを入れた目は「実」と出て、その値で計算します</span></div></li>
+    <li><span class="num c5">5</span><div><b>フォーメーションで買えるか（万舟重視）</b><span>選んだ目が「1着○・2着○・3着○」の形にちょうどなるときは「フォーメーションで買えます」、ならないときは「1点ずつ（通常）で買う」</span></div></li>
   </ol>
+  <p style="margin:0">万舟重視の下には、今までの<b>万舟率・荒れ要素チェック・万舟フォーメーション・実オッズで判定（お宝ねらい）</b>もそのまま出ます。</p>
+  <div class="bb" style="border-color:var(--deep);background:#fff">
+    <table>
+      <tr><td><b>暫定の検証</b></td><td>「買い」になった割合</td><td>予想の的中</td><td>実際の的中</td><td>回収率</td></tr>
+      <tr><td>的中重視 33%</td><td>95%</td><td>36%</td><td>36〜38%</td><td>75〜78%</td></tr>
+      <tr><td>万舟重視 10%</td><td>12%</td><td>10%</td><td>8〜10%</td><td>55〜73%</td></tr>
+    </table>
+    <small style="color:var(--muted)">10月・11月・12月(1〜17日)の3期間、計11,884レース。どの期間も、その前の60日だけで計算式を作り直して確かめました。的中重視の平均払戻は約1,200〜1,300円（平均6点）。万舟重視で当たった130回のうち、本当に万舟（1万円以上）だったのは62回。過去2年分の取り込みが終わったら、全データでやり直して目標と上限を決め直します。</small>
+  </div>
+  <div class="tip warn"><b class="t">大事な注意</b><span>予想は過去のデータからの<b>推定</b>で、当たりを保証するものではありません。回収率は<b>100%未満</b>のことがほとんどです（上の検証でも55〜78%）。舟券を買えるのは<b>20歳以上</b>です。余裕のある金額で楽しんでください。</span></div>
   <div class="tip warn"><b class="t">正直な話</b><span>券種タブの買い方は、どれも長い目で見た回収率が100%に届いていません（検証で76〜85%）。万舟フォーメーションは、万舟率20%以上のレースだけ買うと回収率97〜105%でしたが、当たったのは2期間で合計46回と少なく、100%を超えるとはまだ言えません。20%未満のレースでは62〜73%でした。推定払戻は実際より1〜2割高めに出ていました。</span></div>
   <div class="tip"><b class="t">「買」の印</b><span>「出走」のレースボタンの右上の緑の「買」は、2連複・3連複などで当てにいくのに向くレースの印です（検証で的中66%・もうけ42%・回収率86%）。</span></div>
 </section>
@@ -409,7 +428,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
   <p style="margin:0">公式結果から自動で集計します（昨日・7日・30日・90日）。</p>
   <ol class="marks">
     <li><span class="num c1">1</span><div><b>券種ごとの成績</b><span>おすすめ点数を100円ずつ買っていたら。予想の的中と実際の的中を並べて表示</span></div></li>
-    <li><span class="num c2">2</span><div><b>万舟作戦の記録</b><span>万舟フォーメーションを万舟率20%以上／未満で分けて。実オッズで「買い」にした目の記録（この端末）も</span></div></li>
+    <li><span class="num c2">2</span><div><b>万舟タブの作戦の成績</b><span>的中重視・万舟重視それぞれの<b>的中率</b>と<b>万舟を当てた回数</b>を大きく、回収率を小さく表示。「見送り」のレースは買わない計算。公式の払戻で自動判定するので手入力は不要。その下に万舟フォーメーションと、実オッズで「買い」にした目の記録（この端末）</span></div></li>
     <li><span class="num c3">3</span><div><b>最近のレースと「買」の印</b><span>前日の結果と、「買」の印の当たり具合</span></div></li>
     <li><span class="num c4">4</span><div><b>アプリが学んだこと・最終更新</b><span>週1回の自動調整で計算式を入れ替えたか、その理由。番組表・結果・計算式の更新日時</span></div></li>
   </ol>

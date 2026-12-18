@@ -102,7 +102,12 @@ input,select,textarea{font-size:16px!important}
 #pBody{display:flex;flex-direction:column;gap:12px}.pgrp{border-left:5px solid var(--accent)}.mgrp{border-left:5px solid #e8750a}
 .pmet{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}.pmet>div{background:var(--surface);padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}.pmet small{font-size:11px;color:var(--muted)}.pmet b{font-family:var(--f-num);font-size:22px;line-height:1.1}
 .arel{list-style:none;margin:0;padding:4px 12px}.arel li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);font-size:14px;color:var(--muted)}.arel li:first-child{border-top:0}.arel li.on{color:var(--ink);font-weight:700}.arel .ck{text-align:center}.arel li.on .ck{color:#e8750a}.arel small{font-family:var(--f-num);font-size:13px}
-.fm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 12px}.fm>div{display:flex;flex-wrap:wrap;gap:3px;align-items:center}.fm small{width:100%;font-size:11px;color:var(--muted)}
+.fm{display:flex;flex-direction:column;gap:6px;padding:10px 12px}.fm>div{display:flex;flex-wrap:nowrap;gap:3px;align-items:center;min-height:28px}.fm small{flex:none;width:2.8em;font-size:12px;font-weight:700;color:var(--muted)}
+.mseg{display:grid;grid-template-columns:1fr 1fr;gap:4px}.mseg button,.tseg button{border:1px solid var(--line);background:var(--soft);border-radius:8px;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}.mseg button{height:44px;font-size:14px}.mseg button[aria-pressed="true"]{background:#e8750a;border-color:#e8750a;color:#fff}.mseg button[data-mm="hit"][aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tseg{display:flex;align-items:center;gap:4px;font-size:13px}.tseg>span{font-weight:700;color:var(--muted);margin-right:2px}.tseg button{flex:1;height:40px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.tseg button small{font-size:10px;font-weight:400}.tseg button[aria-pressed="true"]{border:2px solid var(--ink);background:var(--surface)}
+.hgrp{border-left:5px solid var(--accent)}.plan .pill{font-size:15px;padding:2px 14px}.pill.skip{background:#8a969c}.psum{padding:10px 12px;font-size:14px;line-height:1.7}.psum b{font-size:16px}
+.pbar{position:relative;height:14px;margin:4px 12px 26px;background:var(--soft);border:1px solid var(--line);border-radius:99px}.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--solid)}.plan.mgrp .pbar i{background:#e8750a}.pbar u{position:absolute;top:-5px;bottom:-5px;width:0;border-left:2px solid var(--ink);text-decoration:none}.pbar u span{position:absolute;top:22px;left:0;transform:translateX(-50%);font-size:11px;font-weight:700;white-space:nowrap;color:var(--ink)}
+.plist{border-top:1px solid var(--line)}.plist summary{padding:10px 12px;cursor:pointer;font-weight:700;font-size:14px}.plist table{width:100%}
 .fmlist{border-top:1px solid var(--line)}.fmlist summary{padding:10px 12px;cursor:pointer;font-weight:700;font-size:14px}.fmk{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;padding:0 12px 12px}.fmk>span{display:flex;align-items:center;justify-content:space-between;gap:4px;border:1px solid var(--line);border-radius:7px;padding:4px 6px}.fmk>span.hit{border-color:var(--solid);background:color-mix(in srgb,var(--solid) 12%,transparent)}.fmk small{font-size:11px;color:var(--muted)}
 .c2{font-size:12px;color:var(--muted)}.c2 b{color:var(--ink)}.c2 .cls{display:inline-block;font-weight:900;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px;color:var(--ink)}
 .learn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}.learn li small{display:block;color:var(--muted);font-size:11px}
@@ -348,6 +353,7 @@ tr.hit td:first-child::after{content:"的中";margin-left:6px;font-family:var(--
 .st-tbl td{font-size:15px}
 .st-tbl td:first-child{font-family:var(--f-body);font-weight:700;font-size:14px}
 .good{color:var(--solid)}.bad{color:var(--rough)}
+.stroi{margin:2px 0 0;font-size:12px;color:var(--muted)}.stroi span{font-weight:700}
 .st-card b.good{color:var(--solid)}.st-card b.bad{color:var(--rough)}.st-card b span.good,.st-card b span.bad{font-size:inherit}.st-card b span.good{color:var(--solid)}.st-card b span.bad{color:var(--rough)}
 .st-tbl th:first-child{text-align:left}
 .st-h{font-size:14px;font-weight:900;margin:0}
@@ -681,6 +687,53 @@ function manForm(C){
   var pa=set.reduce(function(s,c){return s+c.p},0);
   return{A:A,B:B,D:D,set:set,pa:pa,pay:pa?set.reduce(function(s,c){return s+c.p*c.o*100},0)/pa:0};
 }
+/* 万舟タブの2つの作戦（段階A）。目標の確率に届くまで3連単を確率の高い順に選ぶ。届かなければ見送り */
+var MT={hit:[.2,1/3,.5],man:[.05,.1,.15]},MDEF={hit:1/3,man:.1},MMAX={hit:12,man:20};
+function mOdds(c,od){var r=od&&od['tri:'+c.k.join('')];return r>0?r:c.o*PF.tri}
+/* 的中重視（中穴）: n点買うなら、推定払戻が n×100円 未満の目（トリガミ）は入れない */
+function planHit(tri,target,max,od){
+  var best=null;
+  for(var n=1;n<=max;n++){
+    var L=tri.filter(function(c){return mOdds(c,od)>=n}).slice(0,n);if(L.length<n)break;
+    var pa=L.reduce(function(s,c){return s+c.p},0);
+    if(pa>=target)return{set:L,n:n,pa:pa,buy:true};
+    if(!best||pa>best.pa)best={set:L,n:n,pa:pa,buy:false};
+  }
+  return best||{set:[],n:0,pa:0,buy:false};
+}
+/* 万舟重視: 推定オッズ100倍以上の目だけから選ぶ（実オッズを入れた目はその値で判定）。補正後(×0.85)で絞ると上限20点で目標10%に届くレースが約2%しかなく、補正前を採用（2026-12 検証） */
+function manOk(c,od){var r=od&&od['tri:'+c.k.join('')];return(r>0?r:c.o)>=100}
+function planMan(tri,target,max,od){
+  var L=[],pa=0;
+  for(var i=0;i<tri.length&&L.length<max;i++){var c=tri[i];if(!manOk(c,od))continue;L.push(c);pa+=c.p;if(pa>=target)return{set:L,n:L.length,pa:pa,buy:true}}
+  return{set:L,n:L.length,pa:pa,buy:false};
+}
+/* 選んだ目がフォーメーション（1着×2着×3着）でちょうど買えるか */
+function fmFit(set){
+  if(!set.length)return null;var A={},B={},D={},have={};
+  set.forEach(function(c){A[c.k[0]]=1;B[c.k[1]]=1;D[c.k[2]]=1;have[c.k.join('')]=1});
+  var a=Object.keys(A).map(Number).sort(),b=Object.keys(B).map(Number).sort(),d=Object.keys(D).map(Number).sort(),n=0;
+  a.forEach(function(x){b.forEach(function(y){d.forEach(function(z){if(x!=y&&y!=z&&x!=z)n++})})});
+  return n==set.length?{A:a,B:b,D:d}:null;
+}
+function mPlan(C,mode,target,od){return mode=='man'?planMan(C.tri,target,MMAX.man,od):planHit(C.tri,target,MMAX.hit,od)}
+function mTarget(mode){var t=S.mt&&S.mt[mode];return MT[mode].some(function(x){return Math.abs(x-t)<1e-6})?t:MDEF[mode]}
+function tpct(t){return Math.round(t*100)+'%'}
+function planCard(P0,mode,target,hf,od){
+  var sum=P0.set,pays=sum.map(function(c){return mOdds(c,od)*100}),lo=pays.length?Math.min.apply(null,pays):0,hi=pays.length?Math.max.apply(null,pays):0;
+  var scale=Math.min(1,Math.max(target*2,P0.pa*1.1)),cum=0,fm=mode=='man'?fmFit(sum):null,nm=function(a){return a.map(chip).join('')};
+  var h='<div class="group plan '+(mode=='man'?'mgrp':'hgrp')+'"><div class="g-head"><h3>'+(mode=='man'?'万舟重視':'的中重視（中穴）')+'</h3><span class="pill '+(P0.buy?'solid':'skip')+'">'+(P0.buy?'買い':'見送り')+'</span></div>';
+  if(!sum.length)return h+'<div class="empty">このレースには'+(mode=='man'?'推定100倍以上の目':'条件に合う目')+'がありません。見送りです。</div></div>';
+  h+='<div class="psum">'+(P0.buy?'このレースのおすすめ：':'（参考）上限まで選んでも：')+'<b>'+P0.n+'点（'+yen(P0.n*100)+'）</b>・当たる確率<b>'+pct(P0.pa)+'</b>（約'+Math.max(1,Math.round(1/P0.pa))+'レースに1回）・当たれば<b>'+yen(r10(lo))+(hi>lo?'〜'+yen(r10(hi)):'')+'</b></div>'+
+    '<div class="pbar" role="img" aria-label="当たる確率'+pct(P0.pa)+'、目標'+tpct(target)+'"><i style="width:'+Math.min(100,P0.pa/scale*100).toFixed(1)+'%"></i><u style="left:'+(target/scale*100).toFixed(1)+'%"><span>目標'+tpct(target)+'</span></u></div>';
+  if(!P0.buy)h+='<div class="hit-lv"><b>見送り</b>：'+(mode=='man'?'上限'+MMAX.man+'点まで':'トリガミにならない目を上限'+MMAX.hit+'点まで')+'選んでも、当たる確率が目標の'+tpct(target)+'に届きません。</div>';
+  if(mode=='man')h+='<div class="hit-lv">'+(fm?'<b>フォーメーションで買えます</b>（1着 '+nm(fm.A)+'・2着 '+nm(fm.B)+'・3着 '+nm(fm.D)+'）':'<b>1点ずつ（通常）で買う</b>（フォーメーションの形になっていません）')+'</div>';
+  h+='<details class="plist"'+(P0.buy?' open':'')+'><summary>買い目一覧（'+P0.n+'点）</summary><table><thead><tr><th>買い目</th><th>確率</th><th>推定払戻</th><th>累計</th></tr></thead><tbody>'+
+    sum.map(function(c){cum+=c.p;var ro=od&&od['tri:'+c.k.join('')];return'<tr'+(hf&&hf(c.k)?' class="hit"':'')+'><td>'+combo(c.k,'-')+'</td><td>'+pct(c.p)+'</td><td>'+yen(r10(mOdds(c,od)*100))+(ro?'<small class="muted">実</small>':'')+'</td><td><b>'+pct(cum)+'</b></td></tr>'}).join('')+'</tbody></table></details>'+
+    '<div class="hit-lv zno">'+(mode=='man'?'推定100倍以上の3連単だけを、来る確率の高い順に、目標に届くまで選んでいます（上限'+MMAX.man+'点）。表の推定払戻は過去の実払戻に合わせて下方修正した目安なので、1万円を下回って見える目もあります。当たっても万舟（1万円以上）にならないことがあります。':'3連単を来る確率の高い順に、目標に届くまで選んでいます。当たっても買った合計額を下回る目（トリガミ）は入れません（上限'+MMAX.hit+'点）。')+
+    '当たる確率は過去の検証で実際の的中率とほぼ一致。推定払戻は目安で、実オッズを入れた目（「実」）はその値を使います。回収率は100%未満のことが多いです。</div></div>';
+  return h;
+}
 /* 荒れ要素: 数字は 11/10〜12/17 の公式結果 5,705レースでの実際の万舟率（該当したレース／しなかったレース） */
 var ARE=[
   ['本命の1着率が45%未満（荒れそう）',function(x){return x.fp<.45},19.3,15.7],
@@ -694,7 +747,7 @@ function combo(k,sep){return'<span class="combo">'+k.map(chip).join('<s>'+sep+'<
 function drawPred(PR,useDay,R,fav,RS){
   var C=R.C,pt=S.ptab||'man',ord=RS&&RS.ord.length==3?RS.ord:null,h='',rows;
   document.querySelectorAll('#ptabs button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.p==pt)});
-  $('valGroup').hidden=pt!='man';
+  $('valGroup').hidden=!(pt=='man'&&S.mm!='hit');
   S.type=pt=='man'?'tri':pt;
   var hf=ord?hitFor(S.type,ord):null;
   if(pt!='man'){
@@ -714,6 +767,11 @@ function drawPred(PR,useDay,R,fav,RS){
       '<div class="empty">このレースには推定'+T.th+'倍以上の目が見当たりません。</div>')+'</div>';
     rows=L.map(function(c){return{k:c.k,yen:100}});
   }else{
+    var mm=S.mm=='hit'?'hit':'man',mt=mTarget(mm),od=S.day&&S.day.odds,PL=mPlan(C,mm,mt,od);
+    h+='<div class="mseg" role="group" aria-label="作戦"><button type="button" data-mm="hit" aria-pressed="'+(mm=='hit')+'">的中重視（中穴）</button><button type="button" data-mm="man" aria-pressed="'+(mm=='man')+'">万舟重視</button></div>'+
+      '<div class="tseg" role="group" aria-label="目標の当たる確率"><span>目標</span>'+MT[mm].map(function(t){return'<button type="button" data-mt="'+t+'" aria-pressed="'+(Math.abs(t-mt)<1e-6)+'">'+tpct(t)+(Math.abs(t-MDEF[mm])<1e-6?'<small>初期値</small>':'')+'</button>'}).join('')+'</div>'+planCard(PL,mm,mt,hf,od);
+    rows=PL.set.map(function(c){return{k:c.k,yen:100}});
+    if(mm=='man'){
     var mA=manshuProb(PR.A.C.tri),mD=PR.D?manshuProb(PR.D.C.tri):null,m=useDay&&mD!=null?mD:mA,F=manForm(C);
     h+='<div class="group mgrp"><div class="pmet"><div><small>万舟率（当日情報の前）</small><b'+(mA>=MAN_TH?' class="orange"':'')+'>'+pct(mA)+'</b></div><div><small>当日情報のあと</small><b'+(mD!=null&&mD>=MAN_TH?' class="orange"':'')+'>'+(mD==null?'－':pct(mD))+'</b></div></div>'+
       '<div class="hit-lv">'+(m>=MAN_TH?'<span class="tag rough">万舟作戦向き</span>　万舟率が20%以上のレースです。':'<span class="tag">見送りが無難</span>　万舟率が20%未満です。過去の検証では、20%未満のレースで万舟作戦の回収率が低めでした（62〜73%）。')+
@@ -730,13 +788,15 @@ function drawPred(PR,useDay,R,fav,RS){
       '<div class="pmet"><div><small>100倍以上の目</small><b>'+F.set.length+'点</b></div><div><small>どれか当たる確率</small><b>'+pct(F.pa)+'</b></div><div><small>平均払戻（推定）</small><b>'+yen(r10(F.pay))+'</b></div></div>'+
       (F.set.length?'<details class="fmlist"><summary>買い目を見る（'+F.set.length+'点）</summary><div class="fmk">'+F.set.map(function(c){return'<span'+(hf&&hf(c.k)?' class="hit"':'')+'>'+combo(c.k,'-')+'<small>'+Math.round(c.o)+'倍</small></span>'}).join('')+'</div></details>':'<div class="empty">この形に入る100倍以上の目がありません。</div>')+
       '<div class="hit-lv zno">1着・2着・3着それぞれ、100倍以上の目で来やすい艇から選んでいます。検証では、万舟率20%以上のレースで買うと回収率97〜105%（的中は約30レースに1回）、20%未満では62〜73%でした。当たった回数が少ない（2期間で合計46回）ため、100%を超えるとはまだ言えません。</div></div>';
-    rows=F.set.map(function(c){return{k:c.k,yen:100}});
+    }
   }
   $('pBody').innerHTML=h;
   drawRes(rows,pt,hf,RS);
 }
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-p]');if(b&&b.closest('#ptabs')){S.ptab=b.dataset.p;save();render();return}
+  b=e.target.closest('[data-mm]');if(b){S.mm=b.dataset.mm;save();render();return}
+  b=e.target.closest('[data-mt]');if(b){S.mt=S.mt||{};S.mt[S.mm=='hit'?'hit':'man']=+b.dataset.mt;save();render();return}
   b=e.target.closest('[data-pn]');if(b&&S.ptab&&S.ptab!='man'){var t=S.ptab;S.pn=S.pn||{};S.pn[t]=Math.min(PMAX[t],Math.max(1,((S.pn[t])||REC[t])+(+b.dataset.pn)));save();render();return}
   b=e.target.closest('[data-psort]');if(b){S.psort=b.dataset.psort;save();drawPick();return}
 });
@@ -1000,7 +1060,7 @@ function venueIn1(jcd){var v=VENUES[jcd-1];return v?v[1]:55}
 /* 成績の計算は重いので、同じ条件（係数・本命/穴の点数）なら前回の結果を使う */
 var EVC=typeof WeakMap=='function'?new WeakMap():null;
 function evalRace(r){
-  var ck=(PINFO&&PINFO.fitted)+'|'+S.n.tri[0]+'|'+S.n.tri[1],hit=EVC&&EVC.get(r);if(hit&&hit.k==ck)return hit.v;
+  var ck=(PINFO&&PINFO.fitted)+'|'+S.n.tri[0]+'|'+S.n.tri[1]+'|'+mTarget('hit')+'|'+mTarget('man'),hit=EVC&&EVC.get(r);if(hit&&hit.k==ck)return hit.v;
   var v=evalRace0(r);if(EVC)EVC.set(r,{k:ck,v:v});return v;
 }
 function evalRace0(r){
@@ -1016,11 +1076,13 @@ function evalRace0(r){
   var tri=R.C.tri,key=res.t3.replace(/-/g,''),hon=tri.slice(0,S.n.tri[0]),hk={};hon.forEach(function(c){hk[c.k.join('')]=1});
   var honHit=hon.some(function(c){return c.k.map(function(x){return x+1}).join('')==key});
   var A=pickAna(tri,true,fav,hk,100,S.n.tri[1]).picks,anaHit=A.some(function(c){return c.k.map(function(x){return x+1}).join('')==key});
+  var hf3=hitFor('tri',ord3);function mres(P0){var h=P0.buy&&P0.set.some(function(c){return hf3(c.k)});return{b:P0.buy,n:P0.n,pa:P0.pa,hit:h,ret:h?(res.p3||0):0,man:h&&res.p3>=10000}}
+  var mh=mres(planHit(tri,mTarget('hit'),MMAX.hit,null)),mm=mres(planMan(tri,mTarget('man'),MMAX.man,null));
   var q3=R.C.quin.slice(0,3),q3p=q3.reduce(function(s,c){return s+c.p},0),a2=+res.t3.charAt(0),b2=+res.t3.charAt(2);
   var q3hit=q3.some(function(c){return(c.k[0]+1==a2&&c.k[1]+1==b2)||(c.k[0]+1==b2&&c.k[1]+1==a2)});
   var t6=tri.slice(0,6),t6hit=t6.some(function(c){return c.k.map(function(x){return x+1}).join('')==key});
   var f4=R.C.trio.slice(0,4),srt=res.t3.split('-').sort().join(''),f4hit=f4.some(function(c){return c.k.map(function(x){return x+1}).sort().join('')==srt});
-  return{f4p:f4.reduce(function(s,c){return s+c.p},0),f4hit:f4hit,f4ret:f4hit?(res.pf3||0):0,t6p:t6.reduce(function(s,c){return s+c.p},0),t6hit:t6hit,t6ret:t6hit?res.p3:0,q3p:q3p,q3hit:q3hit,q3ret:q3hit?(res.pf2||0):0,hasPf2:res.pf2>0,hasPf3:res.pf3>0,fp:p[fav],cat:p[fav]>=.6?0:p[fav]>=.45?1:2,favWin:+res.t3.charAt(0)==fav+1,man:manshuProb(tri),isMan:res.p3>=10000,
+  return{mh:mh,mm:mm,f4p:f4.reduce(function(s,c){return s+c.p},0),f4hit:f4hit,f4ret:f4hit?(res.pf3||0):0,t6p:t6.reduce(function(s,c){return s+c.p},0),t6hit:t6hit,t6ret:t6hit?res.p3:0,q3p:q3p,q3hit:q3hit,q3ret:q3hit?(res.pf2||0):0,hasPf2:res.pf2>0,hasPf3:res.pf3>0,fp:p[fav],cat:p[fav]>=.6?0:p[fav]>=.45?1:2,favWin:+res.t3.charAt(0)==fav+1,man:manshuProb(tri),isMan:res.p3>=10000,
     tp:tp,fn:FM.set.length,fpa:FM.pa,fhit:fhit,fret:fhit?(res.p3||0):0,jcd:r[0],no:r[1],cl:r[2],t3:res.t3,p3:res.p3||0,zs:zs[2],zpa:zp.pa,zhit:zret>0,zret:zret,zcost:zp.n*100,zok:zok,honHit:honHit,honN:hon.length,honRet:honHit?res.p3:0,anaN:A.length,anaHit:anaHit,anaRet:anaHit?res.p3:0};
 }
 function todayManual(){
@@ -1068,6 +1130,10 @@ function drawStats(){
     PTYPES.map(function(k){var a=E.filter(function(e){return e.tp[k].ok});
       return'<tr><td>'+TNAME[k]+' '+REC[k]+'点</td><td>'+(a.length?pct(sum(a,function(e){return e.tp[k].p})/a.length):'－')+'</td><td>'+rate(sum(a,function(e){return e.tp[k].hit}),a.length)+'</td><td>'+roi(sum(a,function(e){return e.tp[k].ret}),sum(a,function(e){return e.tp[k].cost}))+'</td></tr>'}).join('')+
     '</tbody></table></div><p class="muted" style="margin:0">「予想の的中」と「実際の的中」が近いほど、予想の確率が正確です。回収率は100%以上が緑、未満が赤です。</p>';
+  function stM(k,lab,mode){var a=E.filter(function(e){return e[k].b&&e.p3>0}),sk=E.filter(function(e){return!e[k].b}).length,hh=sum(a,function(e){return e[k].hit}),mh=sum(a,function(e){return e[k].man}),cost=sum(a,function(e){return e[k].n*100}),ret=sum(a,function(e){return e[k].ret});
+    return'<p class="st-h">'+lab+'（目標'+tpct(mTarget(mode))+'）</p><div class="st-grid"><div class="st-card"><small>的中率</small><b>'+rate(hh,a.length)+'</b><span>「買い」の'+a.length+'レースで'+hh+'回・予想 '+(a.length?pct(sum(a,function(e){return e[k].pa})/a.length):'－')+'</span></div>'+
+      '<div class="st-card"><small>万舟を当てた回数</small><b>'+mh+'回</b><span>見送り '+sk+'レース</span></div></div><p class="stroi">回収率 '+roi(ret,cost)+'（'+yen(cost)+'買って '+yen(ret)+'）</p>'}
+  html+=stM('mh','万舟タブ：的中重視（中穴）','hit')+stM('mm','万舟タブ：万舟重視','man')+'<p class="muted" style="margin:0">予想タブ「万舟」の2つの作戦を、公式の結果と払戻で自動判定しています（1点100円、「見送り」のレースは買わない計算）。目標は予想タブで選んだ値です。「予想」と「的中率」が近いほど、目標どおりに当たっています。</p>';
   var mn=sum(E,function(e){return e.isMan});
   html+='<p class="st-h">万舟作戦の記録</p><div class="st-grid"><div class="st-card"><small>万舟になった割合</small><b>'+rate(mn,n)+'</b><span>予想した万舟率の平均 '+pct(sum(E,function(e){return e.man})/n)+'</span></div></div>'+
     '<div class="st-tbl fit"><table><thead><tr><th>万舟フォーメーション</th><th>レース</th><th>予想</th><th>的中</th><th>回収率</th></tr></thead><tbody>'+
