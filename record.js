@@ -18,7 +18,7 @@ function writeJSON(f, x) { fs.writeFileSync(f, JSON.stringify(x)); }
 const prm = readJSON(path.join(DATA, 'params.json'), null);
 if (prm && prm.P && prm.P.s1) {
   ctx.__q = prm.P;
-  vm.runInContext('P={s1:__q.s1,T2:__q.T2,d2:__q.d2,T3:__q.T3,d3:__q.d3,pub:__q.pub,ex:typeof __q.ex=="number"?__q.ex:P.ex,sg:__q.sg>=.3&&__q.sg<=1?__q.sg:P.sg,oc:__q.oc&&__q.oc.tri?__q.oc:P.oc}', ctx);
+  vm.runInContext('P={s1:__q.s1,T2:__q.T2,d2:__q.d2,T3:__q.T3,d3:__q.d3,pub:__q.pub,ex:typeof __q.ex=="number"?__q.ex:P.ex,sg:__q.sg>=.3&&__q.sg<=1?__q.sg:P.sg,oc:__q.oc&&__q.oc.tri?__q.oc:P.oc,exk:__q.exk,dw:__q.dw,dv:__q.dv,cx:__q.cx,cal:__q.cal}', ctx);
   if (prm.V) ctx.VENUES.forEach((v, i) => { const x = prm.V[i + 1]; if (x >= .2 && x <= .85) v[1] = Math.round(x * 100); });
 }
 const in1 = jcd => { const v = ctx.VENUES[jcd - 1]; return v ? v[1] : 55; };
@@ -36,7 +36,7 @@ for (const day of races.days || []) {
   const have = new Set(rec.r.map(x => x[0] + '-' + x[1]));
   for (const v of day.venues) for (const r of v.races) {
     if (have.has(v.jcd + '-' + r.no) || !r.close || r.close <= hm || !r.boats || r.boats.length !== 6) continue;
-    const R = ctx.predict(r.boats.map(b => ({ w: b.w, l: b.l, m: b.m, st: b.st, ex: null })), in1(v.jcd), null);
+    const R = ctx.predict(r.boats.map(b => ({ w: b.w, l: b.l, m: b.m, st: b.st, ex: null, x: b.x })), in1(v.jcd), null);
     const plan = (P0) => [P0.buy ? 1 : 0, +P0.pa.toFixed(4), P0.set.map(c => c.k.map(x => x + 1).join(''))];
     rec.r.push([v.jcd, r.no, r.close, +ctx.manshuProb(R.C.tri).toFixed(4),
       plan(ctx.planHit(R.C.tri, ctx.MDEF.hit, ctx.MMAX.hit, null)), plan(ctx.planMan(R.C.tri, ctx.MDEF.man, ctx.MMAX.man, null)), null]);

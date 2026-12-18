@@ -481,6 +481,7 @@ def parse_results_ex(text):
 
 # ---------------------------------------------------------------- 追加項目の保存（data/history_ex、アプリは読まない）
 HIST_EX = os.path.join(os.path.dirname(OUT), "history_ex")
+DATA_DIR = os.path.dirname(OUT)
 EX_KEYS = {"b": ["年齢", "支部", "体重", "級別", "全国2連率", "当地2連率", "モーター番号", "ボート番号", "ボート2連率", "今節成績", "早見", "登録期"],
            "k": ["着", "展示タイム", "進入コース", "スタートタイミング"],
            "race": ["レース名", "距離", "番組表の追加項目(艇1〜6)", "結果の追加項目"]}
@@ -556,6 +557,12 @@ def maybe_tune(now):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import tune
     tune.run(data_dir, now.date(), log)
+    # 段階C: 手がかりの候補を1つ試し、採用済みを確かめ直し、当たる確率のずれを点検する（learn.py）
+    try:
+        import learn
+        learn.run(data_dir, now.date(), log)
+    except Exception as e:  # noqa: BLE001
+        log("自動の学習でエラー（データ更新と調整は完了しています）:", type(e).__name__, e)
 
 
 def main():
@@ -575,11 +582,18 @@ def main():
             hist_save(hist_from_program(day, hist_load(day["date"]), hst or None))
             ex_merge(day["date"], hfan, day=day)
     if days:
+        import cands
+        APP = cands.appearances(DATA_DIR, upto=None, days=90)
         for day in days:
             for v in day["venues"]:
                 for r in v["races"]:
                     for b in r["boats"]:
-                        b.pop("x", None)
+                        xb = b.pop("x", None)
+                        # 段階C の手がかり用（支部・登録期・級別・コース別2連対率・前節の平均着・ボート2連率・年齢・体重）
+                        try:
+                            b["x"] = cands.boat_extra(DATA_DIR, day["date"], v["jcd"], b.get("reg"), xb, APP)
+                        except Exception as e:  # noqa: BLE001
+                            log("追加項目の作成に失敗:", e)
         out = {"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "st_source": "fan" + fan_code_for(today), "days": days}
         os.makedirs(os.path.dirname(OUT), exist_ok=True)
         with open(OUT, "w", encoding="utf-8") as f:
