@@ -425,6 +425,7 @@ function windAdj(u,day){
 var CB=[.55,.14,.125,.11,.055,.02],CK=25,CG=.35;
 function choAdj(day,i){var n=day&&day.cho&&day.cho.n&&day.cho.n[i];if(!n||!(n[1]>0)||n[0]>n[1])return 0;return CG*Math.log(((n[0]+CK*CB[i])/(n[1]+CK))/CB[i])}
 /* 段階C: 自動の学習で採用された手がかり（P.cx = {名前: 係数}）。learn.py の feat と同じ定義。並びは計算の順（進入を入れたらコース順） */
+var CW_PRIOR=[.55,.14,.12,.11,.055,.025];
 function cxFeat(n,bs){
   var X=bs.map(function(b){return b.x||{}});
   function nb(k){return X.map(function(x,i){return i&&x[k]!=null&&x[k]===X[i-1][k]?1:0})}
@@ -432,6 +433,10 @@ function cxFeat(n,bs){
   if(n=='same_br')return nb('br');if(n=='same_ki')return nb('ki');if(n=='cls')return dv('c',1);
   if(n=='crs_rate')return devs(X.map(function(x,i){return x.cr&&x.cr[i]!=null?x.cr[i]/10:null}));
   if(n=='zen')return dv('zen',1);if(n=='boat2')return dv('b2',10);if(n=='age')return dv('age',10);if(n=='wt')return dv('wt',1);
+  /* ■3 の候補（learn.feat と同じ定義） */
+  if(n=='cw')return devs(X.map(function(x,i){return x.cw&&x.cw[i]>0?Math.log(x.cw[i]/CW_PRIOR[i]):null}));
+  if(n=='st_sd')return dv('sd',.01);if(n=='fcnt')return dv('fc',1);if(n=='cur')return dv('cur',1);if(n=='rec')return dv('rec',1);
+  var RT={yusho1:'y',jun1:'j',kotei1:'k',night1:'n'};if(RT[n]){var rt=X[0].rt||{};return[rt[RT[n]]?1:0,0,0,0,0,0]}
   return[0,0,0,0,0,0];
 }
 function cxAdd(bs){var a=[0,0,0,0,0,0];if(P.cx)Object.keys(P.cx).forEach(function(n){var f=cxFeat(n,bs),c=P.cx[n];if(typeof c=='number')f.forEach(function(x,i){a[i]+=c*x})});return a}
@@ -513,6 +518,12 @@ var PF={ex:.84,quin:.97,tri:.85,trio:.94};
 /* 万舟タブの2つの作戦（段階A）。目標の確率に届くまで3連単を確率の高い順に選ぶ。届かなければ見送り */
 var MT={hit:[.2,1/3,.5],man:[.05,.1,.15]},MDEF={hit:1/3,man:.1},MMAX={hit:12,man:20};
 function calK(mode){var k=P.cal&&P.cal[mode];return k>0?k:1}
+/* 推定払戻の補正（■4、2026-12-19）: 当たった目の 実払戻/推定オッズ を推定オッズの帯ごとに（帯の間は対数で直線補間）。
+   10〜12月の3期間で、1期間で作った補正を他の2期間で確かめ、6通りすべてで今の一律補正（PF）より誤差が小さかった。表示用（作戦の判定は従来どおり PF） */
+var PX={tri:[[5,10,20,50,100,200,500,1000],[.858,.867,1.004,1.196,1.11,.873,.719,.494]],trio:[[2,5,10,20,50,100,200],[.903,1,1.201,1.145,.812,.554,.37]]};
+function payX(t,o){var X=PX[t];if(!X)return o*PF[t];var k=X[0],f=X[1],L=Math.log(Math.max(k[0],Math.min(k[k.length-1],o))),i=0;
+  while(i<k.length-2&&L>Math.log(k[i+1]))i++;var a=Math.log(k[i]),b=Math.log(k[i+1]),u=(L-a)/(b-a);return o*(f[i]*(1-u)+f[i+1]*u)}
+function mPay(c,od){var r=od&&od['tri:'+c.k.join('')];return r>0?r:payX('tri',c.o)}
 function mOdds(c,od){var r=od&&od['tri:'+c.k.join('')];return r>0?r:c.o*PF.tri}
 /* 的中重視（中穴）: n点買うなら、推定払戻が n×100円 未満の目（トリガミ）は入れない */
 function planHit(tri,target,max,od){
@@ -792,11 +803,11 @@ function predPart(PR,useDay,R,fav,RS,pt){
   if(pt!='man'){
     var T=TYPES[pt],sep=T.sep,n=Math.min(PMAX[pt],Math.max(1,(S.pn&&S.pn[pt])||REC[pt])),L=C[pt].slice(0,n),pa=0,cum=0;
     L.forEach(function(c){pa+=c.p});
-    var pay=pa?L.reduce(function(s,c){return s+c.p*c.o*100*PF[pt]},0)/pa:0;
+    var pay=pa?L.reduce(function(s,c){return s+c.p*payX(pt,c.o)*100},0)/pa:0;
     h+='<div class="group pgrp"><div class="g-head"><h3>'+TNAME[pt]+'</h3><div class="step"><button type="button" data-pn="-1" aria-label="点数を減らす">−</button><b>'+n+'</b>点<button type="button" data-pn="1" aria-label="点数を増やす">＋</button></div></div>'+
       '<div class="pmet"><div><small>おすすめ点数</small><b>'+REC[pt]+'点</b></div><div><small>当たる確率</small><b>'+pct(pa)+'</b></div><div><small>平均払戻（推定）</small><b>'+yen(r10(pay))+'</b></div></div>'+
       '<table><thead><tr><th>買い目</th><th>確率</th><th>推定払戻</th><th>累計</th></tr></thead><tbody>';
-    L.forEach(function(c){cum+=c.p;h+='<tr'+(hf&&hf(c.k)?' class="hit"':'')+'><td>'+combo(c.k,sep)+'</td><td>'+pct(c.p)+'</td><td>'+yen(r10(c.o*100*PF[pt]))+'</td><td><b>'+pct(cum)+'</b></td></tr>'});
+    L.forEach(function(c){cum+=c.p;h+='<tr'+(hf&&hf(c.k)?' class="hit"':'')+'><td>'+combo(c.k,sep)+'</td><td>'+pct(c.p)+'</td><td>'+yen(r10(payX(pt,c.o)*100))+'</td><td><b>'+pct(cum)+'</b></td></tr>'});
     h+='</tbody></table><div class="hit-lv">'+(n==REC[pt]?'おすすめ点数で表示中。過去のレースで「払戻が購入額を上回った割合」がいちばん高かった点数です。':'おすすめは'+REC[pt]+'点です（＋／−で変えられます）。')+
       '<br><span class="zno">確率は検証で実際の的中率とほぼ一致。推定払戻は過去の実払戻に合わせて補正した目安です。どの点数でも、長い目で見た回収率は100%未満（検証で76〜85%）。</span></div></div>';
     var hk={};L.forEach(function(c){hk[c.k.join('')]=1});
@@ -848,24 +859,24 @@ function drawPred(PR,useDay,R,fav,RS){
   var C=R.C,ord=RS&&RS.ord.length==3?RS.ord:null,man=manshuProb(C.tri),G=raceGrade(C,man),od=S.day&&S.day.odds;
   /* (1) 渾身の勝負: 予算÷100 点、来る確率の高い順の3連単 */
   var kb=KB.indexOf(S.kb)>=0?S.kb:300,n=kb/100,L=C.tri.slice(0,n),pa=0,cum=0,hfT=ord?hitFor('tri',ord):null;
-  L.forEach(function(c){pa+=c.p});
-  var pays=L.map(function(c){return mOdds(c,od)*100}),lo=Math.min.apply(null,pays),hi=Math.max.apply(null,pays);
+  var kk=calK('k');L.forEach(function(c){pa+=c.p*kk});pa=Math.min(pa,.99);
+  var pays=L.map(function(c){return mPay(c,od)*100}),lo=Math.min.apply(null,pays),hi=Math.max.apply(null,pays);
   var h='<div class="group kgrp"><div class="g-head"><h3>渾身の勝負</h3><span class="stars big" aria-label="自信度'+G.star+'">'+stars(G.star)+'</span></div>'+
     '<div class="kseg" role="group" aria-label="予算">'+KB.map(function(y){return'<button type="button" data-kb="'+y+'" aria-pressed="'+(y==kb)+'">'+y.toLocaleString()+'円</button>'}).join('')+'</div>'+
     '<div class="pmet"><div><small>使うお金</small><b>'+yen(kb)+'</b></div><div><small>どれか当たる確率</small><b>'+pct(pa)+'</b></div><div><small>当たれば</small><b>'+yen(r10(lo))+'〜</b></div></div>'+
     '<table><thead><tr><th>買い目（3連単）</th><th>来る確率</th><th>推定払戻</th></tr></thead><tbody>'+
-    L.map(function(c,i){var y=mOdds(c,od)*100;return'<tr'+(hfT&&hfT(c.k)?' class="hit"':'')+'><td>'+combo(c.k,'-')+'</td><td>'+pct(c.p)+'</td><td>'+yen(r10(y))+(y>=10000?' <span class="tag man">万舟</span>':'')+'</td></tr>'}).join('')+
+    L.map(function(c,i){var y=mPay(c,od)*100;return'<tr'+(hfT&&hfT(c.k)?' class="hit"':'')+'><td>'+combo(c.k,'-')+'</td><td>'+pct(Math.min(c.p*kk,.99))+'</td><td>'+yen(r10(y))+(y>=10000?' <span class="tag man">万舟</span>':'')+'</td></tr>'}).join('')+
     '</tbody></table><div class="hit-lv zno">アプリが「来る確率がいちばん高い」と見た3連単を、予算の点数ぶん（1点100円）上から出しています。堅い並びのことも、万舟の並びのこともあります。当たれば〜は推定払戻（過去の実払戻に合わせて補正）のいちばん低い目。当たる確率は過去の検証で実際の的中率とほぼ一致しますが、回収率は100%未満です。</div></div>';
   $('kBody').innerHTML=h;
   /* (2) 予想の理由 */
   $('whyBody').innerHTML='<div class="group"><div class="g-head"><h3>予想の理由</h3></div><ul class="why2">'+whyBullets(R,fav,G,man).map(function(t){return'<li>'+t+'</li>'}).join('')+'</ul></div>';
   /* (3) もっと広く買うなら（本線） */
-  var wk=WIDE[S.wide]?S.wide:'trio4',W=WIDE[wk],t=W[0],WL=C[t].slice(0,W[1]),wpa=0,cw=0,hfW=ord?hitFor(t,ord):null,cost=W[1]*100;WL.forEach(function(c){wpa+=c.p});
+  var wk=WIDE[S.wide]?S.wide:'trio4',W=WIDE[wk],t=W[0],WL=C[t].slice(0,W[1]),wpa=0,cw=0,hfW=ord?hitFor(t,ord):null,cost=W[1]*100,fk=t=='trio'?calK('f'):1;WL.forEach(function(c){wpa+=c.p*fk});wpa=Math.min(wpa,.99);
   h='<div class="group pgrp"><div class="g-head"><h3>もっと広く買うなら（本線）</h3></div><div class="wseg" role="group" aria-label="本線の買い方">'+
     Object.keys(WIDE).map(function(k){var w=WIDE[k];return'<button type="button" data-wide="'+k+'" aria-pressed="'+(k==wk)+'">'+TNAME[w[0]]+' '+w[1]+'点<small>'+pct(C[w[0]].slice(0,w[1]).reduce(function(s,c){return s+c.p},0))+'</small></button>'}).join('')+'</div>'+
     '<div class="pmet"><div><small>使うお金</small><b>'+yen(cost)+'</b></div><div><small>どれか当たる確率</small><b>'+pct(wpa)+'</b></div></div>'+
     '<table><thead><tr><th>買い目</th><th>確率</th><th>推定払戻</th></tr></thead><tbody>'+
-    WL.map(function(c){cw+=c.p;var y=c.o*100*PF[t];return'<tr'+(hfW&&hfW(c.k)?' class="hit"':'')+'><td>'+combo(c.k,TYPES[t].sep)+'</td><td>'+pct(c.p)+'</td><td>'+yen(r10(y))+(y>=10000?' <span class="tag man">万舟</span>':'')+(y<cost?' <span class="tag tg">トリガミ</span>':'')+'</td></tr>'}).join('')+
+    WL.map(function(c){cw+=c.p;var y=payX(t,c.o)*100;return'<tr'+(hfW&&hfW(c.k)?' class="hit"':'')+'><td>'+combo(c.k,TYPES[t].sep)+'</td><td>'+pct(c.p)+'</td><td>'+yen(r10(y))+(y>=10000?' <span class="tag man">万舟</span>':'')+(y<cost?' <span class="tag tg">トリガミ</span>':'')+'</td></tr>'}).join('')+
     '</tbody></table><div class="hit-lv zno">「トリガミ」は当たっても払戻が使ったお金を下回る目、「万舟」は推定払戻が1万円以上の目です。</div></div>';
   $('wBody').innerHTML=h;
   /* (4) ほかの買い方 */

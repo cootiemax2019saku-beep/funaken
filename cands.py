@@ -6,12 +6,23 @@ update_data.py（毎日の出走表に項目を足す）と learn.py（週1回�
 - data/history_ex/YYYYMMDD.json 級別・支部・体重・年齢・ボート2連率・展示/進入/風/波・着順
 - data/fan/fanYYMM.json         期別成績（登録期・コース別2連対率）。レース日に公開済みの期だけを使う
 """
+import bisect
 import datetime as dt
 import glob
 import json
+import math
 import os
 
 CLS = {"A1": 3, "A2": 2, "B1": 1, "B2": 0}
+CW_PRIOR = [.55, .14, .12, .11, .055, .025]   # コース別1着率の全国平均（おおよそ）
+CW_K = 8                                       # 自前の1着率を全国平均へ寄せる強さ（出走回数換算）
+
+
+def race_type(title, close):
+    """レースの種類（1号艇だけに効かせる手がかり用）: y=優勝戦, j=準優勝戦, k=進入固定, n=ナイター（締切17時以降）"""
+    t = title or ''
+    return {"y": 1 if '優勝戦' in t and '準' not in t else 0, "j": 1 if '準優' in t else 0,
+            "k": 1 if '進入固定' in t else 0, "n": 1 if (close or '') >= '17:00' else 0}
 
 
 def fan_code_for(d):
@@ -71,11 +82,99 @@ class Appearances:
             bi = kb[i] if kb and i < len(kb) else None
             f = _fin(bi[0]) if bi else None
             if reg and f:
-                self.a.setdefault(reg, []).append((d, jcd, f))
+                crs = bi[2] if len(bi) > 2 and isinstance(bi[2], int) and 1 <= bi[2] <= 6 else None
+                sts = (bi[3] or '') if len(bi) > 3 else ''
+                isF = 1 if (bi[0][:1] == 'F' or sts[:1] == 'F') else 0
+                try:
+                    st = float(sts) if sts and sts[0] in '0.' else None
+                except ValueError:
+                    st = None
+                self.a.setdefault(reg, []).append((d, jcd, f, crs, st, isF))
+
+    def _before(self, reg, d, days):
+        """d より前・days 日以内の記録（新しい順）"""
+        L = self.a.get(reg)
+        if not L:
+            return []
+        i = bisect.bisect_left(L, (d,))
+        lim = (_date(d) - dt.timedelta(days=days)).strftime('%Y%m%d')
+        out = []
+        while i > 0 and L[i - 1][0] >= lim:
+            i -= 1
+            out.append(L[i])
+        return out
+
+    def feats(self, reg, d, jcd):
+        """cw・sd・fc・cur・rec をまとめて（記録を1回たどるだけ）"""
+        B = self._before(reg, d, 365)
+        lim180 = (_date(d) - dt.timedelta(days=180)).strftime('%Y%m%d')
+        lim90 = (_date(d) - dt.timedelta(days=90)).strftime('%Y%m%d')
+        n, w = [0] * 6, [0] * 6
+        sts, fc, r20, cur, last, in_cur = [], 0, [], [], _date(d), True
+        for x in B:
+            if x[3]:
+                n[x[3] - 1] += 1
+                w[x[3] - 1] += x[2] == 1
+            if x[0] >= lim180:
+                fc += x[5]
+                if x[4] is not None and len(sts) < 30:
+                    sts.append(x[4])
+            if x[0] >= lim90 and len(r20) < 20:
+                r20.append(x[2])
+            if in_cur:
+                if x[1] == jcd and (last - _date(x[0])).days <= 2:
+                    cur.append(x[2])
+                    last = _date(x[0])
+                else:
+                    in_cur = False
+        sd = None
+        if len(sts) >= 8:
+            m = sum(sts) / len(sts)
+            sd = round(math.sqrt(sum((v - m) ** 2 for v in sts) / len(sts)), 4)
+        return dict(cw=[round((w[c] + CW_K * CW_PRIOR[c]) / (n[c] + CW_K), 4) for c in range(6)], sd=sd, fc=fc,
+                    cur=round(sum(cur) / len(cur), 3) if cur else None,
+                    rec=round(sum(r20) / len(r20), 3) if len(r20) >= 6 else None)
+
+    def cw(self, reg, d):
+        """自前の展開データ: コースごとの1着率（直近365日、全国平均へ寄せる）。[1〜6コース]"""
+        B = self._before(reg, d, 365)
+        out = []
+        for c in range(1, 7):
+            n = sum(1 for x in B if x[3] == c)
+            w = sum(1 for x in B if x[3] == c and x[2] == 1)
+            out.append(round((w + CW_K * CW_PRIOR[c - 1]) / (n + CW_K), 4))
+        return out
+
+    def st_sd(self, reg, d):
+        """STのばらつき（直近180日の最大30走の標準偏差）。8走未満は None"""
+        v = [x[4] for x in self._before(reg, d, 180) if x[4] is not None][:30]
+        if len(v) < 8:
+            return None
+        m = sum(v) / len(v)
+        return round(math.sqrt(sum((x - m) ** 2 for x in v) / len(v)), 4)
+
+    def fcnt(self, reg, d):
+        """直近180日のフライング回数"""
+        return sum(x[5] for x in self._before(reg, d, 180))
+
+    def cur(self, reg, d, jcd):
+        """今節（同じ場で間2日以内に続く節）の、前日までの平均着。まだ走っていなければ None"""
+        fs, last = [], _date(d)
+        for x in self._before(reg, d, 10):
+            if x[1] != jcd or (last - _date(x[0])).days > 2:
+                break
+            fs.append(x[2])
+            last = _date(x[0])
+        return round(sum(fs) / len(fs), 3) if fs else None
+
+    def rec(self, reg, d):
+        """最近の調子: 直近90日の最大20走の平均着。6走未満は None"""
+        v = [x[2] for x in self._before(reg, d, 90)][:20]
+        return round(sum(v) / len(v), 3) if len(v) >= 6 else None
 
     def done(self):
         for v in self.a.values():
-            v.sort()
+            v.sort(key=lambda x: x[:3])
 
     def zen(self, reg, d, jcd):
         """d の節より前の、いちばん最近の節の平均着（d より前の記録だけ）。分からなければ None"""
@@ -109,7 +208,7 @@ def _load(path):
         return None
 
 
-def appearances(data_dir, upto=None, days=90):
+def appearances(data_dir, upto=None, days=400):
     """history と history_ex から出走記録を作る（upto より前、最大 days 日分）"""
     A = Appearances()
     files = sorted(glob.glob(os.path.join(data_dir, "history_ex", "2*.json")))
@@ -129,15 +228,20 @@ def appearances(data_dir, upto=None, days=90):
     return A
 
 
-def boat_extra(data_dir, d, jcd, reg, xb, A):
+def boat_extra(data_dir, d, jcd, reg, xb, A, rt=None):
     """アプリに渡す1艇分の追加項目。xb は番組表の追加項目（history_ex の艇: 年齢,支部,体重,級別,...,ボート2連率,...）"""
     ki, cr = fan_extra(data_dir, d, reg) if reg else (None, [None] * 6)
     xb = xb or []
     g = lambda i: xb[i] if len(xb) > i else None
     if ki is None:
         ki = g(11)
-    return {"br": g(1), "ki": ki, "c": CLS.get(g(3)), "cr": cr, "zen": A.zen(reg, d, jcd) if reg and A else None,
-            "b2": g(8), "age": g(0), "wt": g(2)}
+    o = {"br": g(1), "ki": ki, "c": CLS.get(g(3)), "cr": cr, "zen": A.zen(reg, d, jcd) if reg and A else None,
+         "b2": g(8), "age": g(0), "wt": g(2)}
+    if reg and A:
+        o.update(A.feats(reg, d, jcd))
+    if rt is not None:
+        o["rt"] = rt
+    return o
 
 
 def rows(data_dir, days=None):
@@ -145,7 +249,7 @@ def rows(data_dir, days=None):
     hs = sorted(glob.glob(os.path.join(data_dir, "history", "2*.json")))
     if days:
         hs = hs[-days:]
-    A = appearances(data_dir, days=len(hs) + 60)
+    A = appearances(data_dir, days=len(hs) + 400)
     out = []
     for f in hs:
         h = _load(f)
@@ -167,7 +271,8 @@ def rows(data_dir, days=None):
             xr = X.get((r[0], r[1]))
             xbs = xr[4] if xr else [None] * 6
             row = dict(d=h["d"], jcd=r[0], no=r[1], b=[b[:4] for b in r[3]], o=o, p3=res.get("p3", 0) or 0, reg=regs,
-                       x=[boat_extra(data_dir, h["d"], r[0], regs[i], xbs[i] if i < len(xbs) else None, A) for i in range(6)])
+                       x=[boat_extra(data_dir, h["d"], r[0], regs[i], xbs[i] if i < len(xbs) else None, A,
+                                     race_type(xr[2] if xr else '', r[2]) if i == 0 else None) for i in range(6)])
             k = xr[5] if xr and len(xr) > 5 else None
             if k and k.get("b"):
                 row["tx"] = [b[1] if b else None for b in k["b"]]

@@ -583,15 +583,16 @@ def main():
             ex_merge(day["date"], hfan, day=day)
     if days:
         import cands
-        APP = cands.appearances(DATA_DIR, upto=None, days=90)
+        APP = cands.appearances(DATA_DIR, upto=None, days=400)
         for day in days:
             for v in day["venues"]:
                 for r in v["races"]:
-                    for b in r["boats"]:
+                    for bi, b in enumerate(r["boats"]):
                         xb = b.pop("x", None)
                         # 段階C の手がかり用（支部・登録期・級別・コース別2連対率・前節の平均着・ボート2連率・年齢・体重）
                         try:
-                            b["x"] = cands.boat_extra(DATA_DIR, day["date"], v["jcd"], b.get("reg"), xb, APP)
+                            b["x"] = cands.boat_extra(DATA_DIR, day["date"], v["jcd"], b.get("reg"), xb, APP,
+                                                      cands.race_type(r.get("title"), r.get("close")) if bi == 0 else None)
                         except Exception as e:  # noqa: BLE001
                             log("追加項目の作成に失敗:", e)
         out = {"updated": now.strftime("%Y-%m-%dT%H:%M+09:00"), "st_source": "fan" + fan_code_for(today), "days": days}

@@ -11,6 +11,7 @@
 """
 import datetime as dt
 import glob
+import itertools
 import json
 import math
 import os
@@ -43,7 +44,17 @@ CANDS = {
     'wt': ('体重', 1),
     'wind': ('風（向かい風・追い風）', 4),
     'wave': ('波の高さ', 4),
+    'cw': ('自前の展開データ（そのコースでの1着率・直近1年）', 1),
+    'st_sd': ('STの安定度（ばらつき）', 1),
+    'fcnt': ('F持ち（直近180日のフライング回数）', 1),
+    'cur': ('今節の成績（前日までの平均着）', 1),
+    'rec': ('最近の調子（直近20走の平均着）', 1),
+    'yusho1': ('優勝戦の1号艇', 1),
+    'jun1': ('準優勝戦の1号艇', 1),
+    'kotei1': ('進入固定レースの1号艇', 1),
+    'night1': ('ナイターの1号艇', 1),
 }
+RT_KEY = {'yusho1': 'y', 'jun1': 'j', 'kotei1': 'k', 'night1': 'n'}
 ORDER = list(CANDS)
 
 
@@ -98,6 +109,21 @@ def feat(name, R, phi=None):
         E = tune.dev(_x(R, 'age', 10))
     elif name == 'wt':
         E = tune.dev(_x(R, 'wt'))
+    elif name == 'cw':
+        a = np.array([[(math.log(r['x'][i]['cw'][i] / cands.CW_PRIOR[i]) if r['x'][i].get('cw') else np.nan) for i in range(6)] for r in R], float)
+        E = tune.dev(a)
+    elif name == 'st_sd':
+        E = tune.dev(_x(R, 'sd', 0.01))
+    elif name == 'fcnt':
+        E = tune.dev(_x(R, 'fc'))
+    elif name == 'cur':
+        E = tune.dev(_x(R, 'cur'))
+    elif name == 'rec':
+        E = tune.dev(_x(R, 'rec'))
+    elif name in RT_KEY:
+        E = np.zeros((N, 6))
+        for n, r in enumerate(R):
+            E[n, 0] = (r['x'][0].get('rt') or {}).get(RT_KEY[name], 0)
     elif name in ('wind', 'wave'):
         E3 = np.zeros((N, 6, 4))
         for n, r in enumerate(R):
@@ -142,6 +168,55 @@ def loss(R, V, P, E, w):
     return float(-(a + b + c).mean())
 
 
+def perm_probs(R, V, P, E, w):
+    """3連単120通りの確率（レース数×6×6×6、ありえない並びは0）"""
+    F = tune.feats(R, V)
+    N = len(R)
+    u1 = tune.u1(np.array(P['s1']), F) + (E @ w if E.shape[2] else 0)
+    p1 = np.exp(tune.lsm(u1))
+    out = np.zeros((N, 6, 6, 6))
+    for a in range(6):
+        win = np.full(N, a)
+        m2 = np.ones((N, 6), bool)
+        m2[:, a] = False
+        p2 = np.exp(tune.lsm(tune.ust(P['T2'], P['d2'], F, win), m2))
+        u3 = tune.ust(P['T3'], P['d3'], F, win)
+        for b in range(6):
+            if b == a:
+                continue
+            m3 = m2.copy()
+            m3[:, b] = False
+            p3 = np.exp(tune.lsm(u3, m3))
+            p3[:, [a, b]] = 0
+            out[:, a, b, :] = (p1[:, a] * p2[:, b])[:, None] * p3
+    return out
+
+
+TRIO_IDX = [c for c in itertools.combinations(range(6), 3)]
+
+
+def hits(R, V, P, E, w):
+    """当たり数: 3連単の上位1・3・5・10点（渾身）、3連単6点、3連複4点。予想の合計も"""
+    pp = perm_probs(R, V, P, E, w)
+    N = len(R)
+    flat = pp.reshape(N, 216)
+    order = np.argsort(-flat, axis=1)
+    O = np.array([r['o'] for r in R])
+    key = O[:, 0] * 36 + O[:, 1] * 6 + O[:, 2]
+    rank = np.argmax(order == key[:, None], axis=1)
+    tri = np.zeros((N, len(TRIO_IDX)))
+    for j, (a, b, c) in enumerate(TRIO_IDX):
+        tri[:, j] = sum(pp[:, x, y, z] for x, y, z in itertools.permutations((a, b, c)))
+    tord = np.argsort(-tri, axis=1)
+    tk = np.array([TRIO_IDX.index(tuple(sorted(o))) for o in O])
+    trank = np.argmax(tord == tk[:, None], axis=1)
+    ps = np.sort(flat, axis=1)[:, ::-1]
+    out = {f'k{n}': int((rank < n).sum()) for n in (1, 3, 5, 10)}
+    out.update(t6=int((rank < 6).sum()), f4=int((trank < 4).sum()), n=N,
+               pk3=float(ps[:, :3].sum()), pf4=float(np.sort(tri, axis=1)[:, ::-1][:, :4].sum()))
+    return out
+
+
 def windows(days):
     """検証期間。1年分以上あれば季節をずらして（約13週ごと）、足りなければ直近から2週間ずつ"""
     span = (cands._date(days[-1]) - cands._date(days[0])).days
@@ -157,7 +232,7 @@ def windows(days):
     return out
 
 
-def judge(R, names_list, log, P_now=None):
+def judge(R, names_list, log, P_now=None, hit=None):
     """名前の組ごとに、各検証期間の損失を返す {組: [損失,...]}"""
     days = sorted({r['d'] for r in R})
     res = {k: [] for k in names_list}
@@ -173,6 +248,8 @@ def judge(R, names_list, log, P_now=None):
         for names in names_list:
             w = fit_off(TR, V, P, stack(list(names), TR, phi))
             res[names].append(loss(TE, V, P, stack(list(names), TE, phi), w))
+            if hit is not None:
+                hit.setdefault(names, []).append(hits(TE, V, P, stack(list(names), TE, phi), w))
         log(f'  検証期間 {s}〜{e}: 学習 {len(TR)}R・検証 {len(TE)}R')
     return res
 
@@ -207,6 +284,23 @@ def calibrate(data_dir, P, log):
         pa = np.array([r[ix][1] for r in a])
         hit = np.array([1.0 if r[6][0] in r[ix][2] else 0.0 for r in a])
         exp, act, sd = pa.sum(), hit.sum(), math.sqrt((pa * (1 - pa)).sum())
+        z = (act - exp) / max(sd, 1e-9)
+        line = f'{lab}: 予想 {exp / len(a) * 100:.1f}% → 実際 {act / len(a) * 100:.1f}%（{len(a)}レース）'
+        if abs(z) > 2:
+            k = float(np.clip(cal.get(key, 1) * act / exp, .8, 1.25))
+            msgs.append(line + f'、ずれが大きいので確率の補正を {cal.get(key, 1):.2f}→{k:.2f} に')
+            cal[key] = round(k, 3)
+        else:
+            msgs.append(line + '、ずれは偶然の範囲（補正なし）')
+    # 渾身（3連単の上位3点）と本線（3連複の上位4点）: record.js の [7] を使う。予想の合計と実際の当たり数
+    for key, lab, get in (('k', '渾身3点', lambda r: (sum(p for _, p in r[7]['t'][:3]), r[6][0] in [k for k, _ in r[7]['t'][:3]])),
+                          ('f', '本線（3連複4点）', lambda r: (sum(p for _, p in r[7]['f'][:4]), ''.join(sorted(r[6][0])) in [''.join(sorted(k)) for k, _ in r[7]['f'][:4]]))):
+        a = [get(r) for r in recs if len(r) > 7 and isinstance(r[7], dict) and r[7].get('t')]
+        if len(a) < CAL_MIN:
+            msgs.append(f'{lab}: 記録が{len(a)}レースで、確かめるには{CAL_MIN}レース必要（補正なし）')
+            continue
+        pa = np.array([min(x[0], .999) for x in a])
+        exp, act, sd = pa.sum(), float(sum(1 for x in a if x[1])), math.sqrt((pa * (1 - pa)).sum())
         z = (act - exp) / max(sd, 1e-9)
         line = f'{lab}: 予想 {exp / len(a) * 100:.1f}% → 実際 {act / len(a) * 100:.1f}%（{len(a)}レース）'
         if abs(z) > 2:
