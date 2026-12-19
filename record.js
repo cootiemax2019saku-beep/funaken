@@ -62,5 +62,37 @@ for (const fn of files.slice(-4)) {
   }
   if (ch) { writeJSON(f, rec); judged += ch; }
 }
+// 3) 場ごとの成績（■5）: 直近 VDAYS 日の公式結果を、今の式で予想して集計 → data/venues.json
+//    3連複4点・3連単6点（本線）と渾身3点（3連単の上位3点）。払戻は100円あたり。展示などの当日情報は入らない。
+//    ※今の式は直近60日で調整しているので、この期間の成績は実力より少し良く出る（アプリに明記）。
+const VDAYS = 180;
+try {
+  const hidx = readJSON(path.join(DATA, 'history', 'index.json'), { dates: [] });
+  const ds = (hidx.dates || []).filter(d => d < today).slice(-VDAYS), V = {};
+  const blank = () => ({ n: 0, n3: 0, f4h: 0, f4r: 0, f4p: 0, t6h: 0, t6r: 0, k3h: 0, k3r: 0 });
+  const all = blank();
+  for (const d of ds) {
+    const h = readJSON(path.join(DATA, 'history', d + '.json'), null); if (!h) continue;
+    for (const r of h.r) {
+      const z = r[4]; if (!z || !z.t3 || !(z.p3 > 0) || !r[3] || r[3].length !== 6) continue;
+      const R = ctx.predict(r[3].map(b => ({ w: b[0], l: b[1], m: b[2], st: b[3], ex: null })), in1(r[0]), null);
+      const key = z.t3.replace(/-/g, ''), fk = key.split('').sort().join(''), ks = c => c.k.map(x => x + 1).join('');
+      const t6 = R.C.tri.slice(0, 6).some(c => ks(c) === key), k3 = R.C.tri.slice(0, 3).some(c => ks(c) === key);
+      const f4L = R.C.trio.slice(0, 4), f4 = f4L.some(c => ks(c).split('').sort().join('') === fk);
+      for (const o of [V[r[0]] = V[r[0]] || blank(), all]) {
+        o.n++; if (t6) { o.t6h++; o.t6r += z.p3; } if (k3) { o.k3h++; o.k3r += z.p3; }
+        if (z.pf3 > 0) { o.n3++; o.f4p += f4L.reduce((s, c) => s + c.p, 0); if (f4) { o.f4h++; o.f4r += z.pf3; } }
+      }
+    }
+  }
+  const pack = o => [o.n, o.n3, o.f4h, Math.round(o.f4r), +o.f4p.toFixed(1), o.t6h, Math.round(o.t6r), o.k3h, Math.round(o.k3r)];
+  const out = { from: ds[0], to: ds[ds.length - 1], days: ds.length, fitted: prm && prm.fitted,
+    cols: ['レース', '3連複の払戻ありレース', '3連複4点的中', '同払戻計', '同予想計', '3連単6点的中', '同払戻計', '渾身3点的中', '同払戻計'],
+    all: pack(all), v: {} };
+  for (const j of Object.keys(V)) out.v[j] = pack(V[j]);
+  writeJSON(path.join(DATA, 'venues.json'), out);
+  console.log('場ごとの成績:', ds.length, '日', all.n, 'レース');
+} catch (e) { console.log('場ごとの成績: 失敗', e.message); }
+
 writeJSON(path.join(DIR, 'index.json'), { dates: fs.readdirSync(DIR).filter(x => /^\d{8}\.json$/.test(x)).map(x => x.slice(0, 8)).sort() });
 console.log('買い目の記録:', added, 'レース追加 / 結果を付けた:', judged, 'レース');
