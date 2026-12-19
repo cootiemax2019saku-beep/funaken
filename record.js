@@ -39,7 +39,10 @@ for (const day of races.days || []) {
     const R = ctx.predict(r.boats.map(b => ({ w: b.w, l: b.l, m: b.m, st: b.st, ex: null, x: b.x })), in1(v.jcd), null);
     const plan = (P0) => [P0.buy ? 1 : 0, +P0.pa.toFixed(4), P0.set.map(c => c.k.map(x => x + 1).join(''))];
     rec.r.push([v.jcd, r.no, r.close, +ctx.manshuProb(R.C.tri).toFixed(4),
-      plan(ctx.planHit(R.C.tri, ctx.MDEF.hit, ctx.MMAX.hit, null)), plan(ctx.planMan(R.C.tri, ctx.MDEF.man, ctx.MMAX.man, null)), null]);
+      plan(ctx.planHit(R.C.tri, ctx.MDEF.hit, ctx.MMAX.hit, null)), plan(ctx.planMan(R.C.tri, ctx.MDEF.man, ctx.MMAX.man, null)), null,
+      // [7] 渾身（3連単の上位10点）と本線（3連複の上位6点）: [目, 確率]、[8] 自信度★
+      { t: R.C.tri.slice(0, 10).map(c => [c.k.map(x => x + 1).join(''), +c.p.toFixed(4)]), f: R.C.trio.slice(0, 6).map(c => [c.k.map(x => x + 1).join(''), +c.p.toFixed(4)]) },
+      ctx.raceGrade(R.C, ctx.manshuProb(R.C.tri)).star]);
     added++;
   }
   if (added) writeJSON(f, rec);

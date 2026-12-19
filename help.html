@@ -146,9 +146,9 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
     </ol>
   </div>
   <div class="feats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-    <div class="feat"><h3>📋 出走</h3><p>日付・レース場・レースを選ぶ。各レースに万舟率。当日情報の入力と出走表もここ</p></div>
-    <div class="feat"><h3>🎫 予想</h3><p>上のタブで 2連単・2連複・3連単・3連複・万舟 を切り替え。最初は万舟</p></div>
-    <div class="feat"><h3>📈 成績</h3><p>券種ごとの的中率・回収率、万舟作戦の記録、アプリが学んだこと</p></div>
+    <div class="feat"><h3>📋 出走</h3><p>日付・レース場・レースを選ぶ。各レースに自信度★・性格（堅い／ふつう／荒れそう）・本線の当たる確率。並べ方は 場ごと／当たりやすい順／時間順／万舟率順。当日情報の入力と出走表もここ</p></div>
+    <div class="feat"><h3>🎫 予想</h3><p>上から 渾身の勝負 → 予想の理由 → もっと広く買うなら → 「万舟だけ狙う」「2連単・2連複」「当日情報」のボタン</p></div>
+    <div class="feat"><h3>📈 成績</h3><p>いちばん上に本線（3連複4点・3連単6点）の的中率。渾身1・3・5点、★別、券種ごと、万舟、アプリが学んだこと</p></div>
   </div>
 </section>
 
@@ -207,7 +207,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
     <div class="fbox"><h3><span class="num c3">3</span>買い目を見る</h3>
       <div class="bk" style="border-color:#7a3fb0;background:#f6f0fb">2連複 おすすめ2点</div>
       <div class="bk" style="border-color:#7a3fb0;background:#f6f0fb">当たる確率 53%</div>
-      <small style="color:var(--muted)">「予想」の上のタブで券種を選ぶ</small></div>
+      <small style="color:var(--muted)">「予想」の渾身の勝負か、下のボタンで買い方を選ぶ</small></div>
   </div>
   <ol class="marks">
     <li><span class="num c1">朝</span><div><b>レースを選んで、アプリの予想を見る</b><span>「出走」の並べ方を「万舟率順」「堅い順」にすると、今日の全レース場から探せる。ここまでは入力なし</span></div></li>
@@ -264,7 +264,27 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
 </style>
 <section class="sec" id="bets">
   <div class="sec-h"><span class="lane c6">6</span><h2>券種ごとの買い目と万舟</h2></div>
-  <p class="lead">「予想」の上のタブで券種を切り替えます。レースを選んだときは<b>万舟</b>タブが開きます。</p>
+  <p class="lead">「予想」は上から4つの段です。ねらいは<b>そのレースの3連単・3連複を当てること</b>。堅い決着でも万舟でも、来る確率の高い順に並べます。</p>
+  <div class="ctrl">
+    <div><b>① 渾身の勝負</b>予算（100・200・300・500・1,000円）を押すと、その点数ぶん（1点100円）来る確率がいちばん高い3連単を出します。目ごとに「来る確率」と「推定払戻」、1万円以上なら「万舟」の印。上に 使うお金／どれか当たる確率／当たれば○円〜／自信度★。選んだ予算は次も覚えています。</div>
+    <div><b>② 予想の理由</b>本命の級別・コースの2連対率、勝率トップ、ST・展示・モーター、レースの性格を短く。</div>
+    <div><b>③ もっと広く買うなら（本線）</b>3連複4点・6点、3連単6点・10点を切り替え。ボタンに当たる確率。「トリガミ」は当たっても払戻が使ったお金を下回る目。</div>
+    <div><b>④ ボタン</b>「万舟だけ狙う」＝下の万舟の2つの作戦（的中重視・万舟重視）とフォーメーション・お宝ねらい。「2連単・2連複」＝おすすめ点数の買い目。「当日情報」＝出走タブの入力欄へ移動。</div>
+  </div>
+  <h3 style="font-size:18px">⭐ 自信度★と性格（出走タブ）</h3>
+  <p>★は本線（3連複4点）の当たる確率で5段階、性格は万舟になる確率（13%未満＝堅い、20%以上＝荒れそう）で決めています。境目は 10〜12月の 11,884レース（それぞれ直前60日だけで作った式で予想）を5等分しました。<b>暫定の検証</b>（取り込みが終わったら全データでやり直します）:</p>
+  <div class="bb" style="border-color:var(--deep);background:#fff"><table>
+    <tr><td>自信度</td><td>3連複4点 予想→実際</td><td>3連単6点</td><td>万舟になった割合</td></tr>
+    <tr><td>★★★★★</td><td>75%→75%</td><td>51%</td><td>11%</td></tr>
+    <tr><td>★★★★</td><td>66%→68%</td><td>42%</td><td>14%</td></tr>
+    <tr><td>★★★</td><td>60%→60%</td><td>37%</td><td>18%</td></tr>
+    <tr><td>★★</td><td>53%→56%</td><td>33%</td><td>18%</td></tr>
+    <tr><td>★</td><td>45%→49%</td><td>28%</td><td>20%</td></tr>
+  </table></div>
+  <p>渾身の勝負（同じ検証）: 1点 予想9%→実際10%・回収率78%、3点 22%→24%・79%、5点 32%→34%・79%。性格: 堅い 30%のレース（3連複4点の実際 71%）、ふつう 49%（60%）、荒れそう 21%（50%）。</p>
+  <div class="tip"><b class="t">注意</b><span>確率はどれも推定で、当たる保証はありません。当たる確率は実際とほぼ合っていますが、<b>回収率はどの買い方も100%未満</b>です（控除があるため、長く買うほど減るのがふつうです）。舟券は20歳から。</span></div>
+  <h3 style="font-size:18px">🎯 万舟だけ狙う・2連単・2連複（④のボタン）</h3>
+  <p>以前の券種タブ・万舟タブは、④のボタンの中にそのまま入っています。</p>
   <h3 style="font-size:18px">🎫 2連単・2連複・3連単・3連複</h3>
   <div class="bb" style="border-color:var(--deep);background:#fff">
     <table>
@@ -282,7 +302,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
     <li><span class="num c3">3</span><div><b>平均払戻（推定）・推定払戻</b><span>当たったときの払戻の目安。推定オッズは高めに出るくせがあるので、過去の実際の払戻に合わせて補正しています</span></div></li>
     <li><span class="num c4">4</span><div><b>累計</b><span>上から順に買ったとき、どれか当たる確率</span></div></li>
   </ol>
-  <h3 style="font-size:18px;margin-top:6px">🟠 万舟タブ（的中重視／万舟重視）</h3>
+  <h3 style="font-size:18px;margin-top:6px">🟠 万舟だけ狙う（的中重視／万舟重視）</h3>
   <p style="margin:0">いちばん上で作戦を選び、その下で<b>目標の当たる確率</b>を選びます。アプリが3連単の目を、来る確率の高い順に、目標に届くまで選びます。</p>
   <div class="bb" style="border-color:var(--deep);background:#fff">
     <table>
@@ -428,7 +448,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
   <ol class="marks">
     <li><span class="num c1">1</span><div><b>券種ごとの成績</b><span>おすすめ点数を100円ずつ買っていたら。予想の的中と実際の的中を並べて表示</span></div></li>
     <li><span class="num c1">★</span><div><b>本番の記録</b><span>毎朝の自動更新で、その日のレースでアプリが出していた買い目（万舟タブの2つの作戦、目標は初期値）を保存し、公式の結果で自動判定。あとから計算し直さないので、いちばん実力に近い数字です（2026/12/19から）</span></div></li>
-    <li><span class="num c2">2</span><div><b>万舟タブの作戦の成績</b><span>的中重視・万舟重視それぞれの<b>的中率</b>と<b>万舟を当てた回数</b>を大きく、回収率を小さく表示。「見送り」のレースは買わない計算。公式の払戻で自動判定するので手入力は不要。その下に万舟フォーメーションと、実オッズで「買い」にした目の記録（この端末）</span></div></li>
+    <li><span class="num c2">2</span><div><b>万舟だけ狙うの成績</b><span>的中重視・万舟重視それぞれの<b>的中率</b>と<b>万舟を当てた回数</b>を大きく、回収率を小さく表示。「見送り」のレースは買わない計算。公式の払戻で自動判定するので手入力は不要。その下に万舟フォーメーションと、実オッズで「買い」にした目の記録（この端末）</span></div></li>
     <li><span class="num c3">3</span><div><b>最近のレースと「買」の印</b><span>前日の結果と、「買」の印の当たり具合</span></div></li>
     <li><span class="num c4">4</span><div><b>アプリが学んだこと・最終更新</b><span>週1回の自動調整で計算式を入れ替えたか、その理由。番組表・結果・計算式の更新日時</span></div></li>
   </ol>
