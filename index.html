@@ -438,10 +438,12 @@ function cxFeat(n,bs){
   /* ■3 の候補（learn.feat と同じ定義） */
   if(n=='cw')return devs(X.map(function(x,i){return x.cw&&x.cw[i]>0?Math.log(x.cw[i]/CW_PRIOR[i]):null}));
   if(n=='st_sd')return dv('sd',.01);if(n=='fcnt')return dv('fc',1);if(n=='cur')return dv('cur',1);if(n=='rec')return dv('rec',1);
+  if(n=='tc'||n=='mt')return dv(n,.1);
   var RT={yusho1:'y',jun1:'j',kotei1:'k',night1:'n'};if(RT[n]){var rt=X[0].rt||{};return[rt[RT[n]]?1:0,0,0,0,0,0]}
   return[0,0,0,0,0,0];
 }
-function cxAdd(bs){var a=[0,0,0,0,0,0];if(P.cx)Object.keys(P.cx).forEach(function(n){var f=cxFeat(n,bs),c=P.cx[n];if(typeof c=='number')f.forEach(function(x,i){a[i]+=c*x})});return a}
+/* 当日の展示タイムが入っているときは、過去の展示タイムの手がかり（tc・mt）を半分にする（重なって効きすぎるため。8期間すべてで展示タイムだけより良いと確認） */
+function cxAdd(bs){var a=[0,0,0,0,0,0],hv=bs.filter(function(b){return pos(b.ex)!=null}).length>=5?.5:1;if(P.cx)Object.keys(P.cx).forEach(function(n){var f=cxFeat(n,bs),c=P.cx[n];if(typeof c=='number'){if(n=='tc'||n=='mt')c*=hv;f.forEach(function(x,i){a[i]+=c*x})}});return a}
 function model(boats,in1,day){
   var v=clamp(in1/100,.2,.85);
   var base=[v].concat(NAT.map(function(x){return x*(1-v)/.45}));
@@ -1007,6 +1009,8 @@ function whyBullets(R,fav,G,man){
   r.push((fav+1)+'号艇'+(fb.cls?'（'+esc(fb.cls)+'）':'')+'が1着の最有力（1着率 '+pct(M.p[fav])+'）'+(x.cr&&x.cr[c1]!=null?'。'+(c1+1)+'コースの2連対率 '+Math.round(x.cr[c1])+'%':'')+'。');
   var w=b.map(function(q){return q.w||0}),wi=w.indexOf(Math.max.apply(null,w));if(wi>=0&&wi!=fav)r.push('勝率トップは'+(wi+1)+'号艇（'+w[wi].toFixed(2)+'）。');
   reasons(M).forEach(function(t){r.push(t)});
+  [['tc','今節の展示タイム（前日まで）'],['mt','モーターの展示タイム（直近60日）']].forEach(function(q){if(!P.cx||!P.cx[q[0]])return;
+    var v=b.map(function(z){return z.x&&z.x[q[0]]!=null?z.x[q[0]]:9}),m=Math.min.apply(null,v);if(m<=-.03)r.push(q[1]+'がいちばん良いのは'+(v.indexOf(m)+1)+'号艇（平均より'+(-m).toFixed(2)+'秒速い）。')});
   r.push('レースの性格は「'+G.ch+'」（万舟になる確率 '+pct(man)+'）。'+(G.ch=='荒れそう'?'4〜6号艇がらみの目も上位に来やすいレースです。':G.ch=='堅い'?'上位の目に人気どころが並びやすいレースです。':''));
   return r;
 }

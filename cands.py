@@ -75,8 +75,17 @@ class Appearances:
 
     def __init__(self):
         self.a = {}
+        self.m = {}   # (場, モーター番号) → [(日, 展示タイムの平均との差)]
 
-    def add(self, d, jcd, regs, kb):
+    def add(self, d, jcd, regs, kb, mots=None):
+        # 展示タイムは同じレースの平均との差にする（場・水面・日で全体が速い/遅いのを除く）。大きく外れた値は使わない
+        tx = [(b[1] if b and len(b) > 1 and b[1] else None) for b in (kb or [])][:6]
+        ok = [t for t in tx if t]
+        m = sum(ok) / len(ok) if len(ok) >= 5 else None
+        dv = [round(t - m, 4) if t and m and abs(t - m) <= .4 else None for t in tx] + [None] * 6
+        for i in range(6):
+            if mots and i < len(mots) and mots[i] and dv[i] is not None:
+                self.m.setdefault((jcd, mots[i]), []).append((d, dv[i]))
         for i in range(6):
             reg = regs[i]
             bi = kb[i] if kb and i < len(kb) else None
@@ -89,7 +98,7 @@ class Appearances:
                     st = float(sts) if sts and sts[0] in '0.' else None
                 except ValueError:
                     st = None
-                self.a.setdefault(reg, []).append((d, jcd, f, crs, st, isF))
+                self.a.setdefault(reg, []).append((d, jcd, f, crs, st, isF, dv[i]))
 
     def _before(self, reg, d, days):
         """d より前・days 日以内の記録（新しい順）"""
@@ -110,7 +119,7 @@ class Appearances:
         lim180 = (_date(d) - dt.timedelta(days=180)).strftime('%Y%m%d')
         lim90 = (_date(d) - dt.timedelta(days=90)).strftime('%Y%m%d')
         n, w = [0] * 6, [0] * 6
-        sts, fc, r20, cur, last, in_cur = [], 0, [], [], _date(d), True
+        sts, fc, r20, cur, tc, last, in_cur = [], 0, [], [], [], _date(d), True
         for x in B:
             if x[3]:
                 n[x[3] - 1] += 1
@@ -124,6 +133,8 @@ class Appearances:
             if in_cur:
                 if x[1] == jcd and (last - _date(x[0])).days <= 2:
                     cur.append(x[2])
+                    if x[6] is not None:
+                        tc.append(x[6])
                     last = _date(x[0])
                 else:
                     in_cur = False
@@ -133,7 +144,17 @@ class Appearances:
             sd = round(math.sqrt(sum((v - m) ** 2 for v in sts) / len(sts)), 4)
         return dict(cw=[round((w[c] + CW_K * CW_PRIOR[c]) / (n[c] + CW_K), 4) for c in range(6)], sd=sd, fc=fc,
                     cur=round(sum(cur) / len(cur), 3) if cur else None,
+                    tc=round(sum(tc) / len(tc), 4) if tc else None,
                     rec=round(sum(r20) / len(r20), 3) if len(r20) >= 6 else None)
+
+    def mot(self, jcd, no, d):
+        """そのモーターの展示タイム（同じレースの平均との差、直近60日、d より前）。5走未満は None。少ないときは0へ寄せる"""
+        L = self.m.get((jcd, no))
+        if not L:
+            return None
+        lim = (_date(d) - dt.timedelta(days=60)).strftime('%Y%m%d')
+        v = [t for x, t in L if lim <= x < d]
+        return round(sum(v) / (len(v) + 5), 4) if len(v) >= 5 else None
 
     def cw(self, reg, d):
         """自前の展開データ: コースごとの1着率（直近365日、全国平均へ寄せる）。[1〜6コース]"""
@@ -223,7 +244,7 @@ def appearances(data_dir, upto=None, days=400):
         for r in x["r"]:
             k = r[5] if len(r) > 5 else None
             if k and k.get("b") and (r[0], r[1]) in regs:
-                A.add(x["d"], r[0], regs[(r[0], r[1])], k["b"])
+                A.add(x["d"], r[0], regs[(r[0], r[1])], k["b"], [b[6] if b and len(b) > 6 else None for b in (r[4] or [])])
     A.done()
     return A
 
@@ -239,6 +260,8 @@ def boat_extra(data_dir, d, jcd, reg, xb, A, rt=None):
          "b2": g(8), "age": g(0), "wt": g(2)}
     if reg and A:
         o.update(A.feats(reg, d, jcd))
+    if A:
+        o["mt"] = A.mot(jcd, g(6), d)
     if rt is not None:
         o["rt"] = rt
     return o
