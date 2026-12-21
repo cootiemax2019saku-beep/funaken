@@ -188,8 +188,8 @@ tr.hit td:first-child::after{display:block;width:max-content;margin:3px 0 0}
   <div class="sub">各艇の直前情報</div>
   <div class="dgrid hd"><span>艇</span><span style="text-align:left">選手</span><span>進入</span><span>展示タイム</span><span>展示ST</span></div>
   <div class="dgrid" id="dayRows"></div>
-  <label class="btn chobtn" for="exFile">展示タイムをスクショから読み取る</label><input id="exFile" type="file" accept="image/*" hidden>
-  <p id="exMsg" class="muted" style="margin:0" aria-live="polite">「直前情報」の表を、登録番号と1〜6号艇の展示タイムが1枚に写るように撮ってください。</p>
+  <label class="btn chobtn" for="exFile">直前情報をスクショから読み取る</label><input id="exFile" type="file" accept="image/*" multiple hidden>
+  <p id="exMsg" class="muted" style="margin:0" aria-live="polite">「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。登録番号と1〜6号艇が全部写るように撮ってください。2枚まとめて選べます。</p>
   <p class="muted" style="margin:0">進入は枠なり（1〜6）が入っています。変わった艇だけ直すと、オレンジの枠になります。</p>
   <p class="muted" style="margin:0;font-size:12px">過去の公式結果で確かめた効き方：<b>進入コース</b>と<b>展示タイム</b>は予想が良くなることを確認済み（係数も実データで決め直し）。<b>風・波</b>は、はっきりした効果が確かめられなかったので予想の数字は動かしません（荒れ要素チェックには出ます）。<b>展示ST</b>は公式データに無く未検証です。</p>
   <p id="dayWarn" hidden style="margin:0;font-size:13px;font-weight:700;color:var(--rough)">進入コースが重なっています。1〜6が1つずつになるように直してください。</p>
@@ -701,8 +701,10 @@ function choBuild(out){
 /*EXR-START*/
 /* 直前情報のスクショから6艇の展示タイムを読む。表は「1行に1艇（上から1〜6号艇）」の形。
    1回目で画像全体から数字の位置をつかみ、等間隔の6行を決めて、展示タイムの列を1マスずつ読み直す（色付きのマスは白黒を自動で判定）。
-   戻り値 {ex:[6], regs:[見えた登録番号]} / 読めなければ null */
-var EX_HELP='「直前情報」の表を、登録番号と1〜6号艇の展示タイムが1枚に写るように撮ってください。';
+   「スタート展示」の表（登録番号・並び・ST）があれば、登録番号で艇を決めて 並び＝進入コース と 展示ST を読む。
+   前走のSTや今節の平均STと取り違えないよう、同じ行に登録番号があり、間に小数の列が無い表だけを使う。
+   戻り値 {ex:[6]|null, st:{crs:[6]|null, xst:[6], f:[Fの艇]}|null, regs:[見えた登録番号]} */
+var EX_HELP='「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。登録番号と1〜6号艇が全部写るように撮ってください。2枚まとめて選べます。';
 var EX_LO=6.3,EX_HI=7.3,EX_SPREAD=.6;
 function exNum(t){var m=(t||'').replace(/[^\d.]/g,'').match(/^([67])\.?(\d\d)$/);if(!m)return null;var v=+(m[1]+'.'+m[2]);return v>=EX_LO&&v<=EX_HI?v:null}
 function exCanvas(im,sc){var c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return c}
@@ -727,59 +729,126 @@ function exCell(src,cx,cy,w,h){
   for(i=0;i<n;i++){var k=(g[i]<=th)!=inv?0:255;a[i*4]=a[i*4+1]=a[i*4+2]=k;a[i*4+3]=255}
   x.putImageData(d,m,m);return o;
 }
-/* 縦に並ぶ展示タイムらしい列と、等間隔の6行の候補（よく合う順） */
-function exGrid(words){
-  var W=words.map(function(w){var b=w.bbox;return{t:w.text,v:exNum(w.text),x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,w:b.x1-b.x0,h:b.y1-b.y0}}).filter(function(w){return w.h>8&&/\d/.test(w.t)});
-  var dec=W.filter(function(w){return /\d\.\d/.test(w.t)}),cols=[],G=[];
-  W.filter(function(w){return w.v}).forEach(function(w){var c=cols.filter(function(c){return Math.abs(c.x-w.x)<w.h&&Math.abs(c.h-w.h)<w.h*.4})[0];if(c)c.a.push(w);else cols.push({x:w.x,h:w.h,a:[w]})});
+/* 縦に並ぶ数字の列（test に合うもの）と、等間隔の6行の候補（sup(行のy,列)＝その行に表の続きがあるか。よく合う順） */
+function exWords(words){return words.map(function(w){var b=w.bbox;return{t:w.text,x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,w:b.x1-b.x0,h:b.y1-b.y0}}).filter(function(w){return w.h>8&&/\d/.test(w.t)})}
+function exGrid(W,test,sup){
+  var cols=[],G=[];
+  W.filter(test).forEach(function(w){var c=cols.filter(function(c){return Math.abs(c.x-w.x)<w.h&&Math.abs(c.h-w.h)<w.h*.4})[0];if(c)c.a.push(w);else cols.push({x:w.x,h:w.h,a:[w]})});
   cols.filter(function(c){return c.a.length>=3}).forEach(function(c){
     c.a.sort(function(p,q){return p.y-q.y});var a=c.a,n=a.length,span=a[n-1].y-a[0].y;
     for(var k=n-1;k<=5;k++){var p=span/k;if(p<c.h*1.2)continue;
       if(!a.every(function(w){var r=(w.y-a[0].y)/p;return Math.abs(r-Math.round(r))<.12}))continue;
       for(var s=0;s<=5-k;s++){var ys=[0,1,2,3,4,5].map(function(i){return a[0].y+(i-s)*p});
-        var sc=ys.filter(function(y){return dec.some(function(w){return Math.abs(w.y-y)<c.h*.5&&Math.abs(w.x-c.x)>c.h*2})}).length;
-        G.push({x:c.x,h:c.h,w:Math.max.apply(null,a.map(function(w){return w.w})),ys:ys,p:p,sc:sc+n})}}
+        G.push({x:c.x,h:c.h,w:Math.max.apply(null,a.map(function(w){return w.w})),wm:Math.min.apply(null,a.map(function(w){return w.w})),ys:ys,p:p,sc:ys.filter(function(y){return sup(y,c,p)}).length+n})}}
   });
-  G.sort(function(p,q){return q.sc-p.sc||p.x-q.x});return{G:G,W:W};
+  return G.sort(function(p,q){return q.sc-p.sc||p.x-q.x});
+}
+function exMed(a){a=a.slice().sort(function(p,q){return p-q});return a[a.length>>1]}
+/* 1マスずつ順に読む。cells=[[x,y,w,h]]、画像の外は null */
+function exCells(wk,cv,cells,psm,chars){
+  var out=[],p=wk.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:chars});
+  cells.forEach(function(c){p=p.then(function(){if(c[1]-c[3]/2<0||c[1]+c[3]/2>cv.height){out.push('');return}
+    return wk.recognize(exCell(cv,c[0],c[1],c[2],c[3])).then(function(r){out.push(r.data.text.replace(/\s/g,''))})})});
+  return p.then(function(){return out});
+}
+function exTimes(wk,cv,W){
+  var dec=W.filter(function(w){return /\d\.\d/.test(w.t)});
+  var G=exGrid(W,function(w){return exNum(w.t)},function(y,c){return dec.some(function(w){return Math.abs(w.y-y)<c.h*.5&&Math.abs(w.x-c.x)>c.h*2})});
+  function tryG(i){
+    if(i>=Math.min(G.length,6))return null;var q=G[i];
+    return exCells(wk,cv,q.ys.map(function(y){return[q.x,y,q.w*1.35,q.h*1.7]}),'7','0123456789.-').then(function(t){
+      var ex=t.map(exNum),ok=ex.filter(function(v){return v});
+      return ok.length>=5&&Math.max.apply(null,ok)-Math.min.apply(null,ok)<=EX_SPREAD?ex:tryG(i+1)});
+  }
+  return tryG(0);
+}
+/* 6行とも同じ位置に1文字ある列（「並び」の列の候補、左から） */
+function exDigitCols(ink,ys,xa,xb,h,p){
+  xa=Math.round(xa);var w=Math.round(xb)-xa,hh=Math.round(p*.4),C=[];if(w<h)return[];
+  var x=ink.getContext('2d',{willReadFrequently:true});
+  ys.forEach(function(y,r){
+    var d=x.getImageData(xa,Math.max(0,Math.round(y-hh/2)),w,hh).data,run=null,L=[];
+    for(var i=0;i<w;i++){var n=0;for(var j=0;j<hh;j++)if(d[(j*w+i)*4]<128)n++;
+      if(n>0&&n<hh*.95){if(run&&i-run.b<=2)run.b=i;else{run={a:i,b:i};L.push(run)}}}
+    L.forEach(function(q){var k=q.b-q.a+1;if(k<h*.15||k>h*1.2)return;var cx=xa+(q.a+q.b)/2,c=C.filter(function(c){return Math.abs(c.x-cx)<h*.5})[0];
+      if(!c){c={x:cx,r:{}};C.push(c)}c.r[r]=1})});
+  return C.filter(function(c){return Object.keys(c.r).length>=5}).map(function(c){return c.x}).sort(function(a,b){return a-b});
+}
+function exStart(wk,cv,ink,W,B,my){
+  var isReg=function(w){return /^[2-6]\d{3}$/.test(w.t)},R=W.concat(B).filter(isReg);
+  var near=function(y,c,p){return R.filter(function(r){return r.x<c.x-c.h*3&&Math.abs(r.y-y)<p*.45})};
+  var G=exGrid(W,function(w){return /^0?\.?\d\d$/.test(w.t)},function(y,c,p){return near(y,c,p).length}).filter(function(q){
+    var L=q.ys.map(function(y){return near(y,q,q.p)[0]}).filter(Boolean);if(L.length<3)return false;
+    q.rx=exMed(L.map(function(r){return r.x}));L=L.filter(function(r){return Math.abs(r.x-q.rx)<r.h*2});if(L.length<3)return false;
+    q.rh=exMed(L.map(function(r){return r.h}));q.rw=exMed(L.map(function(r){return r.w}));
+    q.dy=exMed(q.ys.map(function(y){var r=L.filter(function(r){return Math.abs(r.y-y)<q.p*.45})[0];return r?r.y-y:null}).filter(function(v){return v!=null}));
+    return !W.some(function(w){return /\d\.\d/.test(w.t)&&!/^0\./.test(w.t)&&w.x>q.rx+q.rw&&w.x<q.x-q.w&&w.y>q.ys[0]-q.p/2&&w.y<q.ys[5]+q.p/2})});
+  if(!G.length)return Promise.resolve(null);
+  var q=G[0],regs,sts,two,cols=exDigitCols(ink,q.ys,q.rx+q.rw*.6,q.x-q.w,q.h,q.p).slice(0,4);
+  return exCells(wk,cv,q.ys.map(function(y){return[q.rx,y+q.dy,q.rw*1.35,q.rh*1.6]}),'7','0123456789').then(function(t){regs=t.map(Number);
+    return exCells(wk,cv,q.ys.map(function(y){return[q.x-q.w*.35,y,q.w*2.4,q.h*1.8]}),'7','0123456789.FL')}).then(function(t){sts=t;
+    // 小さな「.」は読み落としやすいので、右の2桁だけでも読んで確かめる
+    return exCells(wk,cv,q.ys.map(function(y){return[q.x,y,q.wm+q.h*.2,q.h*1.8]}),'7','0123456789')}).then(function(t){two=t;
+    function tryC(i){if(i>=cols.length)return[];
+      return exCells(wk,cv,q.ys.map(function(y){return[cols[i],y,q.h*1.5,q.h*1.8]}),'10','123456').then(function(t){
+        var u=t.filter(function(v){return /^[1-6]$/.test(v)});return u.length>=5&&u.every(function(v,k){return u.indexOf(v)==k})?t:tryC(i+1)})}
+    return tryC(0)}).then(function(ds){
+    // 「.15」の形が少なく、並びの列も無ければ、STの表とはみなさない
+    var dot=sts.filter(function(s){return /^[0FL]?\.\d\d$/.test(s)}).length;if(dot<4&&!(dot&&ds.length))return null;
+    // 行 → 艇（登録番号で決める。レースの選手が分からないときや番号が読めない行は、ほかの行が艇番どおりのときだけ上から順とみなす）
+    var ix=regs.map(function(g){return my.indexOf(g)}),seen=ix.filter(function(i){return i>=0});
+    if(seen.length!=seen.filter(function(v,i){return seen.indexOf(v)==i}).length)return null;
+    if(my.every(function(g){return g})&&!seen.length)return null;
+    if(ix.every(function(b,r){return b<0||b==r}))ix=[0,1,2,3,4,5];
+    else if(seen.length==5)ix=ix.map(function(b){return b>=0?b:[0,1,2,3,4,5].filter(function(k){return seen.indexOf(k)<0})[0]});
+    var xst=[null,null,null,null,null,null],crs=[null,null,null,null,null,null],F=[];
+    ix.forEach(function(b,r){if(b<0)return;var t=sts[r]||'',m=t.match(/^0?\.?(\d\d)$/),v=/^\d\d$/.test(two[r])?two[r]:'';
+      if(/[FL]/.test(t)){F.push(b+1);lane(b,r);return}
+      if(m&&v&&m[1]!=v)v='';else v=v||(m&&t.indexOf('.')>=0?m[1]:'');   // 2回の読み取りが食い違えば空欄
+      if(v&&+v<=60)xst[b]=+v/100;lane(b,r)});
+    function lane(b,r){
+      if(/^[1-6]$/.test(ds[r]||''))crs[b]=+ds[r]}
+    var no=crs.filter(function(c){return!c}).length,u=crs.filter(Boolean);
+    if(u.length!=u.filter(function(v,i){return u.indexOf(v)==i}).length||no>1)crs=null;
+    else if(no==1)crs=crs.map(function(c){return c||[1,2,3,4,5,6].filter(function(k){return u.indexOf(k)<0})[0]});
+    if(!crs&&xst.filter(function(v){return v!=null}).length<4)return null;
+    return{crs:crs,xst:xst,f:F.sort()}});
 }
 function exRegs(words){return words.map(function(w){return w.text.replace(/\D/g,'')}).filter(function(t){return /^[2-6]\d{3}$/.test(t)}).map(Number)}
-function exRead(file){
-  var url=URL.createObjectURL(file),wk=null;
+function exRead(file,my){
+  var url=URL.createObjectURL(file),wk=null;my=my||[];
   return choLoad().then(function(){return new Promise(function(ok,ng){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ng(new Error('画像を開けません'))};im.src=url})})
   .then(function(im){
-    var cv=exCanvas(im,Math.min(2.5,Math.max(1,3200/im.naturalWidth),Math.sqrt(16e6/(im.naturalWidth*im.naturalHeight))));
+    var cv=exCanvas(im,Math.min(2.5,Math.max(1,3200/im.naturalWidth),Math.sqrt(16e6/(im.naturalWidth*im.naturalHeight)))),A,B,ex,ink;
     var opt={};if(CHO_LIB.worker)opt.workerPath=CHO_LIB.worker;if(CHO_LIB.core)opt.corePath=CHO_LIB.core;if(CHO_LIB.lang)opt.langPath=CHO_LIB.lang;
     return Tesseract.createWorker('eng',1,opt).then(function(w){wk=w;return w.setParameters({tessedit_char_whitelist:'0123456789.-',tessedit_pageseg_mode:'11'})})
-    .then(function(){return wk.recognize(exInk(cv))}).then(function(r){
-      var A=r.data.words,g=exGrid(A);if(!g.G.length)return null;
-      return wk.recognize(exInk(cv,true)).then(function(r2){
-        var regs=exRegs(A.concat(r2.data.words));
-        return wk.setParameters({tessedit_pageseg_mode:'7'}).then(function(){
-          function tryG(i){
-            if(i>=Math.min(g.G.length,6))return null;var q=g.G[i],ex=[],p=Promise.resolve();
-            q.ys.forEach(function(y){p=p.then(function(){
-              if(y-q.h<0||y+q.h>cv.height){ex.push(null);return}
-              return wk.recognize(exCell(cv,q.x,y,q.w*1.35,q.h*1.7)).then(function(r){ex.push(exNum(r.data.text))})})});
-            return p.then(function(){var ok=ex.filter(function(v){return v}),sp=Math.max.apply(null,ok)-Math.min.apply(null,ok);
-              return ok.length>=5&&sp<=EX_SPREAD?{ex:ex,regs:regs}:tryG(i+1)});
-          }
-          return tryG(0)})})})
+    .then(function(){ink=exInk(cv);return wk.recognize(ink)}).then(function(r){A=r.data.words;return wk.recognize(exInk(cv,true))})
+    .then(function(r){B=r.data.words;return exTimes(wk,cv,exWords(A))})
+    .then(function(r){ex=r;return exStart(wk,cv,ink,exWords(A),exWords(B),my)})
+    .then(function(st){return{ex:ex,st:st,regs:exRegs(A.concat(B))}})
   }).then(function(r){URL.revokeObjectURL(url);if(wk)wk.terminate();return r},function(e){URL.revokeObjectURL(url);if(wk)wk.terminate();throw e});
 }
 /*EXR-END*/
 $('exFile').addEventListener('change',function(e){
-  var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  var say=function(t){$('exMsg').textContent=t},key=function(){return S.boats.map(function(b){return b.reg||b.name}).join()},k0=key();
-  say('読み取っています…（初回は部品の読み込みで少し時間がかかります）');
-  exRead(f).then(function(r){
+  var fs=[].slice.call(e.target.files||[],0,4);e.target.value='';if(!fs.length)return;
+  var say=function(t){$('exMsg').textContent=t},my=S.boats.map(function(b){return b.reg}),key=function(){return S.boats.map(function(b){return b.reg||b.name}).join()},k0=key();
+  var res=[],p=Promise.resolve();
+  fs.forEach(function(f,i){p=p.then(function(){say('読み取っています…'+(fs.length>1?'（'+(i+1)+'/'+fs.length+'枚目）':'')+'初回は部品の読み込みで少し時間がかかります');return exRead(f,my)}).then(function(r){res.push(r)})});
+  p.then(function(){
     if(key()!=k0){say('読み取り中にレースが変わったので、入れませんでした。もう一度選んでください。');return}
-    if(!r){say('展示タイムを読み取れませんでした。1〜6号艇の展示タイムの列が全部写るように撮り直すか、手で入れてください。');return}
-    var my=S.boats.map(function(b){return b.reg}),hit=my.filter(function(g){return g&&r.regs.indexOf(g)>=0}).length;
-    if(my.every(function(g){return g})&&!hit&&r.regs.length>=2){say('選んでいるレースと、スクショの選手の登録番号が合いません。レースを選び直してから読み取ってください（数字は入れていません）。');return}
-    S.boats.forEach(function(b,i){b.ex=r.ex[i]});S.sample=false;
-    var miss=r.ex.map(function(v,i){return v?0:i+1}).filter(Boolean);
-    say('展示タイムを入れました。'+(miss.length?miss.join('・')+'号艇は読めなかったので、手で入れてください。':'')+(hit>=2?'選手の登録番号も、選んでいるレースと合っています。':'選んでいるレースのスクショか、確かめてください。')+'数字が画像と同じか見て、違えば直してください。');
-    fillInputs();save();render();
+    var known=my.every(function(g){return g}),hitN=function(r){return my.filter(function(g){return g&&r.regs.indexOf(g)>=0}).length};
+    var bad=res.filter(function(r){return known&&!hitN(r)&&r.regs.length>=2}),good=res.filter(function(r){return bad.indexOf(r)<0});
+    var ng=bad.length?'選んでいるレースと選手の登録番号が合わない画像があり、その数字は入れていません。レースを選び直してください。':'';
+    var ex=null,st=null;good.forEach(function(r){ex=r.ex||ex;st=r.st||st});
+    if(!ex&&!st){say(ng||'数字を読み取れませんでした。登録番号と1〜6号艇の行が全部写るように撮り直すか、手で入れてください。');return}
+    var L=[],miss=function(a){return a.map(function(v,i){return v==null&&!(st&&a==st.xst&&st.f.indexOf(i+1)>=0)?i+1:0}).filter(Boolean)},m;
+    if(ex){S.boats.forEach(function(b,i){b.ex=ex[i]});m=miss(ex);L.push('展示タイムを入れました。'+(m.length?m.join('・')+'号艇の展示タイムは読めなかったので、手で入れてください。':''))}
+    if(st){S.day.xst=st.xst;m=miss(st.xst);L.push('展示STを入れました。'+(m.length?m.join('・')+'号艇の展示STは読めなかったので、手で入れてください。':'')+(st.f.length?st.f.join('・')+'号艇はF（フライング）などなので空欄です。':''));
+      if(st.crs){S.day.crs=st.crs;var ch=st.crs.map(function(c,i){return c!=i+1?(i+1)+'号艇が'+c+'コース':0}).filter(Boolean);L.push('進入は'+(ch.length?ch.join('、')+'です。':'枠なりです。'))}
+      else L.push('進入は読めなかったので、変わった艇があれば直してください。')}
+    S.sample=false;
+    L.push((good.every(function(r){return hitN(r)>=2})?'選手の登録番号も、選んでいるレースと合っています。':'選んでいるレースのスクショか、確かめてください。')+'数字が画像と同じか見て、違えば直してください。'+ng);
+    fillInputs();save();render();say(L.join(''));
   }).catch(function(err){say('読み取りに失敗しました: '+(err&&err.message||err))});
 });
 $('choFile').addEventListener('change',function(e){
