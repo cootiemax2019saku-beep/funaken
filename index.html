@@ -189,7 +189,7 @@ tr.hit td:first-child::after{display:block;width:max-content;margin:3px 0 0}
   <div class="dgrid hd"><span>艇</span><span style="text-align:left">選手</span><span>進入</span><span>展示タイム</span><span>展示ST</span></div>
   <div class="dgrid" id="dayRows"></div>
   <label class="btn chobtn" for="exFile">直前情報をスクショから読み取る</label><input id="exFile" type="file" accept="image/*" multiple hidden>
-  <p id="exMsg" class="muted" style="margin:0" aria-live="polite">「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。登録番号と1〜6号艇が全部写るように撮ってください。2枚まとめて選べます。</p>
+  <p id="exMsg" class="muted" style="margin:0" aria-live="polite">「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。1〜6号艇が全部写るように撮ってください（公式サイト boatrace.jp の「直前情報」なら1枚で両方読めます）。2枚まとめて選べます。</p>
   <p class="muted" style="margin:0">進入は枠なり（1〜6）が入っています。変わった艇だけ直すと、オレンジの枠になります。</p>
   <p class="muted" style="margin:0;font-size:12px">過去の公式結果で確かめた効き方：<b>進入コース</b>と<b>展示タイム</b>は予想が良くなることを確認済み（係数も実データで決め直し）。<b>風・波</b>は、はっきりした効果が確かめられなかったので予想の数字は動かしません（荒れ要素チェックには出ます）。<b>展示ST</b>は公式データに無く未検証です。</p>
   <p id="dayWarn" hidden style="margin:0;font-size:13px;font-weight:700;color:var(--rough)">進入コースが重なっています。1〜6が1つずつになるように直してください。</p>
@@ -705,8 +705,9 @@ function choBuild(out){
    1回目で画像全体から数字の位置をつかみ、等間隔の6行を決めて、展示タイムの列を1マスずつ読み直す（色付きのマスは白黒を自動で判定）。
    「スタート展示」の表（登録番号・並び・ST）があれば、登録番号で艇を決めて 並び＝進入コース と 展示ST を読む。
    前走のSTや今節の平均STと取り違えないよう、同じ行に登録番号があり、間に小数の列が無い表だけを使う。
-   戻り値 {ex:[6]|null, st:{crs:[6]|null, xst:[6], f:[Fの艇]}|null, regs:[見えた登録番号]} */
-var EX_HELP='「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。登録番号と1〜6号艇が全部写るように撮ってください。2枚まとめて選べます。';
+   登録番号の無い公式サイトの画面は exStartO で読む。
+   戻り値 {ex:[6]|null, st:{crs:[6]|null, xst:[6], f:[Fの艇]}|null, regs:[見えた登録番号], ad:画面のアドレスから分かるレース|null} */
+var EX_HELP='「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。1〜6号艇が全部写るように撮ってください（公式サイト boatrace.jp の「直前情報」なら1枚で両方読めます）。2枚まとめて選べます。';
 var EX_LO=6.3,EX_HI=7.3,EX_SPREAD=.6;
 function exNum(t){var m=(t||'').replace(/[^\d.]/g,'').match(/^([67])\.?(\d\d)$/);if(!m)return null;var v=+(m[1]+'.'+m[2]);return v>=EX_LO&&v<=EX_HI?v:null}
 function exCanvas(im,sc){var c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return c}
@@ -816,18 +817,75 @@ function exStart(wk,cv,ink,W,B,my){
     if(!crs&&xst.filter(function(v){return v!=null}).length<4)return null;
     return{crs:crs,xst:xst,f:F.sort()}});
 }
+/* ---- 公式サイト（boatrace.jp）の「スタート展示」: 登録番号は無く、上から1〜6コースの順に艇番の色の四角が並ぶ ---- */
+var EX_COL=[function(r,g,b){return Math.min(r,g,b)>218&&Math.max(r,g,b)-Math.min(r,g,b)<16},function(r,g,b){return Math.max(r,g,b)<110&&Math.max(r,g,b)-Math.min(r,g,b)<22},
+  function(r,g,b){return r>195&&g<115&&b<115},function(r,g,b){return r<115&&g>105&&g<165&&b>170},function(r,g,b){return r>205&&g>205&&b<150},function(r,g,b){return r<130&&g>155&&b<125}];
+/* 6色の四角が縦に等間隔でそろった所を探す。戻り値 {x,p,b:[上から順の艇 0〜5],ys}|null */
+function exBadges(cv){
+  var W=cv.width>>1,H=cv.height>>1,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.drawImage(cv,0,0,W,H);
+  var a=x.getImageData(0,0,W,H).data,n=W*H,k=new Uint8Array(n),L=[[],[],[],[],[],[]],i,j,st=new Int32Array(n);
+  for(i=0;i<n;i++)for(j=0;j<6;j++)if(EX_COL[j](a[i*4],a[i*4+1],a[i*4+2])){k[i]=j+1;break}
+  for(i=0;i<n;i++){var q=k[i];if(!q)continue;var sp=0,m=0,x0=W,x1=0,y0=H,y1=0;st[sp++]=i;k[i]=0;
+    while(sp){var t=st[--sp],tx=t%W,ty=(t-tx)/W;m++;if(tx<x0)x0=tx;if(tx>x1)x1=tx;if(ty<y0)y0=ty;if(ty>y1)y1=ty;
+      if(tx&&k[t-1]==q){k[t-1]=0;st[sp++]=t-1}if(tx<W-1&&k[t+1]==q){k[t+1]=0;st[sp++]=t+1}if(ty&&k[t-W]==q){k[t-W]=0;st[sp++]=t-W}if(ty<H-1&&k[t+W]==q){k[t+W]=0;st[sp++]=t+W}}
+    var w=x1-x0+1,h=y1-y0+1;if(w>=9&&h>=9&&w/h>.75&&w/h<1.35&&m>w*h*.5)L[q-1].push({x:x0+x1,y:y0+y1,s:w+h,b:q-1})}
+  for(i=0;i<L[2].length;i++){
+    var r=L[2][i],T=L.map(function(l){return l.filter(function(o){return Math.abs(o.x-r.x)<r.s*.2&&Math.abs(o.s-r.s)<r.s*.25&&Math.abs(o.y-r.y)<r.s*12})});
+    if(!T.every(function(l){return l.length==1}))continue;
+    var o=T.map(function(l){return l[0]}).sort(function(p,q){return p.y-q.y}),p=(o[5].y-o[0].y)/5;
+    if(p<r.s*1.1||p>r.s*2.5||!o.every(function(v,g){return Math.abs(v.y-o[0].y-g*p)<p*.12}))continue;
+    return{x:o[0].x,p:p,b:o.map(function(v){return v.b}),ys:o.map(function(v){return v.y})}}
+  return null;
+}
+/* STのマス: 赤い字（F・L）かどうかと、文字の左右の端 */
+function exStInk(cv,cx,cy,w,h){
+  var x0=Math.round(cx-w/2),W=Math.round(w),H=Math.round(h),d=cv.getContext('2d').getImageData(x0,Math.round(cy-h/2),W,H).data,red=0,ink=0,a=-1,b=-1;
+  for(var i=0;i<W;i++){var c=0;for(var j=0;j<H;j++){var o=(j*W+i)*4,r=d[o],g=d[o+1],u=d[o+2];if(g<125&&(r<125||r>g+60)){c++;ink++;if(r>g+60&&r>u+60)red++}}if(c){if(a<0)a=i;b=i}}
+  return ink?{red:red>ink*.4,a:x0+a,b:x0+b+1}:null;
+}
+function exStartO(wk,cv){
+  var q=exBadges(cv);if(!q)return null;
+  var p=q.p,cx=q.x+p*4.12,w=p*1.2,h=p*.55;if(cx+w/2>cv.width)return null;
+  var I=q.ys.map(function(y){return exStInk(cv,cx,y,w,h)});if(I.filter(Boolean).length<4)return null;
+  var A;
+  return exCells(wk,cv,q.ys.map(function(y){return[cx,y,w,h]}),'7','0123456789.FL').then(function(t){A=t;
+    return exCells(wk,cv,q.ys.map(function(y,r){var k=I[r];if(!k)return[cx,-99,w,h];var l=k.b-(k.b-k.a)*(k.red?.62:.8),m=p*.06;return[(l+k.b)/2,y,k.b-l+m*2,h]}),'7','0123456789')}).then(function(B){
+    var xst=[null,null,null,null,null,null],crs=[],F=[];
+    q.b.forEach(function(b,r){crs[b]=r+1;if(!I[r])return;
+      if(I[r].red||/[FL]/.test(A[r])){F.push(b+1);return}
+      var m=A[r].match(/^0?\.?(\d\d)$/),v=/^\d\d$/.test(B[r])?B[r]:'';
+      if(m&&v&&m[1]!=v)v='';else v=v||(m&&A[r].indexOf('.')>=0?m[1]:'');   // 2回の読み取りが食い違えば空欄
+      if(v&&+v<=60)xst[b]=+v/100});
+    return{crs:crs,xst:xst,f:F.sort()}});
+}
+/* 画面の上に写ったアドレス（rno=レース番号&jcd=場&hd=日付）から、どのレースの画面かを読む。
+   切り出し方を変えて読み、2回同じになったときだけ使う。「&」は「8」と読まれやすい。戻り値 {no,jcd,date}|null */
+function exAddr(wk,im){
+  var u=im.naturalWidth/1920,seen={},hit=null,p=wk.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'6'});
+  if(im.naturalHeight<im.naturalWidth*.3)return null;
+  [[0,130,2],[40,80,2],[40,80,3],[30,90,2.5]].forEach(function(q){p=p.then(function(){if(hit)return;
+    var c=document.createElement('canvas');c.width=1920*q[2];c.height=(q[1]-q[0])*q[2];
+    var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,q[0]*u,im.naturalWidth,(q[1]-q[0])*u,0,0,c.width,c.height);
+    return wk.recognize(c).then(function(r){
+      var m=r.data.text.replace(/\s/g,'').match(/o=(\d{1,3})\D{0,3}jcd=(\d\d)\d?\D{0,3}hd=(20\d{6})/i);if(!m)return;
+      var no=+m[1];if(no>12&&/8$/.test(m[1]))no=+m[1].slice(0,-1);
+      var k=[no,+m[2],m[3]].join();if(no<1||no>12||+m[2]<1||+m[2]>24)return;
+      seen[k]=(seen[k]||0)+1;if(seen[k]>1)hit={no:no,jcd:+m[2],date:m[3]}})})});
+  return p.then(function(){return hit});
+}
 function exRegs(words){return words.map(function(w){return w.text.replace(/\D/g,'')}).filter(function(t){return /^[2-6]\d{3}$/.test(t)}).map(Number)}
 function exRead(file,my){
   var url=URL.createObjectURL(file),wk=null;my=my||[];
   return choLoad().then(function(){return new Promise(function(ok,ng){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ng(new Error('画像を開けません'))};im.src=url})})
   .then(function(im){
-    var cv=exCanvas(im,Math.min(2.5,Math.max(1,3200/im.naturalWidth),Math.sqrt(16e6/(im.naturalWidth*im.naturalHeight)))),A,B,ex,ink;
+    var cv=exCanvas(im,Math.min(2.5,Math.max(1,3200/im.naturalWidth),Math.sqrt(16e6/(im.naturalWidth*im.naturalHeight)))),A,B,ex,ink,st,of=false;
     var opt={};if(CHO_LIB.worker)opt.workerPath=CHO_LIB.worker;if(CHO_LIB.core)opt.corePath=CHO_LIB.core;if(CHO_LIB.lang)opt.langPath=CHO_LIB.lang;
     return Tesseract.createWorker('eng',1,opt).then(function(w){wk=w;return w.setParameters({tessedit_char_whitelist:'0123456789.-',tessedit_pageseg_mode:'11'})})
     .then(function(){ink=exInk(cv);return wk.recognize(ink)}).then(function(r){A=r.data.words;return wk.recognize(exInk(cv,true))})
     .then(function(r){B=r.data.words;return exTimes(wk,cv,exWords(A))})
     .then(function(r){ex=r;return exStart(wk,cv,ink,exWords(A),exWords(B),my)})
-    .then(function(st){return{ex:ex,st:st,regs:exRegs(A.concat(B))}})
+    .then(function(s){if(s)return s;of=true;return exStartO(wk,cv)}).then(function(s){st=s;return exAddr(wk,im)})
+    .then(function(ad){return{ex:ex,st:st,regs:of&&st?[]:exRegs(A.concat(B)),ad:ad}})
   }).then(function(r){URL.revokeObjectURL(url);if(wk)wk.terminate();return r},function(e){URL.revokeObjectURL(url);if(wk)wk.terminate();throw e});
 }
 /*EXR-END*/
@@ -839,17 +897,18 @@ $('exFile').addEventListener('change',function(e){
   p.then(function(){
     if(key()!=k0){say('読み取り中にレースが変わったので、入れませんでした。もう一度選んでください。');return}
     var known=my.every(function(g){return g}),hitN=function(r){return my.filter(function(g){return g&&r.regs.indexOf(g)>=0}).length};
-    var bad=res.filter(function(r){return known&&!hitN(r)&&r.regs.length>=2}),good=res.filter(function(r){return bad.indexOf(r)<0});
-    var ng=bad.length?'選んでいるレースと選手の登録番号が合わない画像があり、その数字は入れていません。レースを選び直してください。':'';
+    var pk=S.pick,adNg=function(r){return!!(r.ad&&pk&&(r.ad.no!=pk.no||r.ad.jcd!=+pk.jcd||r.ad.date!=String(pk.date).replace(/\D/g,'')))},adOk=function(r){return!!(r.ad&&pk)&&!adNg(r)};
+    var wr=res.filter(adNg),bad=res.filter(function(r){return adNg(r)||(!adOk(r)&&known&&!hitN(r)&&r.regs.length>=2)}),good=res.filter(function(r){return bad.indexOf(r)<0});
+    var ng=wr.length?'画像は'+((VENUES[wr[0].ad.jcd-1]||['別の場'])[0])+wr[0].ad.no+'R（'+(+wr[0].ad.date.slice(4,6))+'/'+(+wr[0].ad.date.slice(6))+'）の画面で、アプリで選んでいるレースと違います。その数字は入れていません。レースを選び直してください。':bad.length?'選んでいるレースと選手の登録番号が合わない画像があり、その数字は入れていません。レースを選び直してください。':'';
     var ex=null,st=null;good.forEach(function(r){ex=r.ex||ex;st=r.st||st});
-    if(!ex&&!st){say(ng||'数字を読み取れませんでした。登録番号と1〜6号艇の行が全部写るように撮り直すか、手で入れてください。');return}
+    if(!ex&&!st){say(ng||'数字を読み取れませんでした。展示航走が終わる前は、まだ数字が出ていません。出ているのに読めないときは、1〜6号艇の行が全部写るように撮り直すか、手で入れてください。');return}
     var L=[],miss=function(a){return a.map(function(v,i){return v==null&&!(st&&a==st.xst&&st.f.indexOf(i+1)>=0)?i+1:0}).filter(Boolean)},m;
     if(ex){S.boats.forEach(function(b,i){b.ex=ex[i]});m=miss(ex);L.push('展示タイムを入れました。'+(m.length?m.join('・')+'号艇の展示タイムは読めなかったので、手で入れてください。':''))}
     if(st){S.day.xst=st.xst;m=miss(st.xst);L.push('展示STを入れました。'+(m.length?m.join('・')+'号艇の展示STは読めなかったので、手で入れてください。':'')+(st.f.length?st.f.join('・')+'号艇はF（フライング）などなので空欄です。':''));
       if(st.crs){S.day.crs=st.crs;var ch=st.crs.map(function(c,i){return c!=i+1?(i+1)+'号艇が'+c+'コース':0}).filter(Boolean);L.push('進入は'+(ch.length?ch.join('、')+'です。':'枠なりです。'))}
       else L.push('進入は読めなかったので、変わった艇があれば直してください。')}
     S.sample=false;
-    L.push((good.every(function(r){return hitN(r)>=2})?'選手の登録番号も、選んでいるレースと合っています。':'選んでいるレースのスクショか、確かめてください。')+'数字が画像と同じか見て、違えば直してください。'+ng);
+    L.push(good.every(adOk)?'画面のレースも、選んでいるレースと合っています。':(good.every(function(r){return hitN(r)>=2})?'選手の登録番号も、選んでいるレースと合っています。':'選んでいるレースのスクショか、確かめてください。'));L.push('数字が画像と同じか見て、違えば直してください。'+ng);
     fillInputs();save();render();say(L.join(''));
   }).catch(function(err){say('読み取りに失敗しました: '+(err&&err.message||err))});
 });
