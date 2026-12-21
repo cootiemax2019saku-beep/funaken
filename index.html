@@ -843,8 +843,15 @@ function exStInk(cv,cx,cy,w,h){
   for(var i=0;i<W;i++){var c=0;for(var j=0;j<H;j++){var o=(j*W+i)*4,r=d[o],g=d[o+1],u=d[o+2];if(g<125&&(r<125||r>g+60)){c++;ink++;if(r>g+60&&r>u+60)red++}}if(c){if(a<0)a=i;b=i}}
   return ink?{red:red>ink*.4,a:x0+a,b:x0+b+1}:null;
 }
-function exStartO(wk,cv){
-  var q=exBadges(cv);if(!q)return null;
+/* 公式サイトの展示タイム: 表の並びが決まっているので、色の四角からの位置で直接読む */
+function exTimesO(wk,cv,q){
+  var p=q.p,x=q.x-p*10.68,C=[0,1,2,3,4,5].map(function(i){return[x,q.ys[0]+p*(.586+2.162*i),p*.95,p*.5]});if(x<p)return null;
+  return exCells(wk,cv,C,'7','0123456789.').then(function(t){
+    var ex=t.map(exNum),ok=ex.filter(function(v){return v});
+    return ok.length>=5&&Math.max.apply(null,ok)-Math.min.apply(null,ok)<=EX_SPREAD?ex:null});
+}
+function exStartO(wk,cv,q){
+  if(!q)return null;
   var p=q.p,cx=q.x+p*4.12,w=p*1.2,h=p*.55;if(cx+w/2>cv.width)return null;
   var I=q.ys.map(function(y){return exStInk(cv,cx,y,w,h)});if(I.filter(Boolean).length<4)return null;
   var A;
@@ -878,13 +885,13 @@ function exRead(file,my){
   var url=URL.createObjectURL(file),wk=null;my=my||[];
   return choLoad().then(function(){return new Promise(function(ok,ng){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ng(new Error('画像を開けません'))};im.src=url})})
   .then(function(im){
-    var cv=exCanvas(im,Math.min(2.5,Math.max(1,3200/im.naturalWidth),Math.sqrt(16e6/(im.naturalWidth*im.naturalHeight)))),A,B,ex,ink,st,of=false;
+    var cv=exCanvas(im,Math.min(2.5,Math.max(1,3200/im.naturalWidth),Math.sqrt(16e6/(im.naturalWidth*im.naturalHeight)))),A,B,ex,ink,st,bd,of=false;
     var opt={};if(CHO_LIB.worker)opt.workerPath=CHO_LIB.worker;if(CHO_LIB.core)opt.corePath=CHO_LIB.core;if(CHO_LIB.lang)opt.langPath=CHO_LIB.lang;
     return Tesseract.createWorker('eng',1,opt).then(function(w){wk=w;return w.setParameters({tessedit_char_whitelist:'0123456789.-',tessedit_pageseg_mode:'11'})})
     .then(function(){ink=exInk(cv);return wk.recognize(ink)}).then(function(r){A=r.data.words;return wk.recognize(exInk(cv,true))})
-    .then(function(r){B=r.data.words;return exTimes(wk,cv,exWords(A))})
+    .then(function(r){B=r.data.words;bd=exBadges(cv);return bd?exTimesO(wk,cv,bd):null}).then(function(r){return r||exTimes(wk,cv,exWords(A))})
     .then(function(r){ex=r;return exStart(wk,cv,ink,exWords(A),exWords(B),my)})
-    .then(function(s){if(s)return s;of=true;return exStartO(wk,cv)}).then(function(s){st=s;return exAddr(wk,im)})
+    .then(function(s){if(s)return s;of=true;return exStartO(wk,cv,bd)}).then(function(s){st=s;return exAddr(wk,im)})
     .then(function(ad){return{ex:ex,st:st,regs:of&&st?[]:exRegs(A.concat(B)),ad:ad}})
   }).then(function(r){URL.revokeObjectURL(url);if(wk)wk.terminate();return r},function(e){URL.revokeObjectURL(url);if(wk)wk.terminate();throw e});
 }
@@ -903,7 +910,7 @@ $('exFile').addEventListener('change',function(e){
     var ex=null,st=null;good.forEach(function(r){ex=r.ex||ex;st=r.st||st});
     if(!ex&&!st){say(ng||'数字を読み取れませんでした。展示航走が終わる前は、まだ数字が出ていません。出ているのに読めないときは、1〜6号艇の行が全部写るように撮り直すか、手で入れてください。');return}
     var L=[],miss=function(a){return a.map(function(v,i){return v==null&&!(st&&a==st.xst&&st.f.indexOf(i+1)>=0)?i+1:0}).filter(Boolean)},m;
-    if(ex){S.boats.forEach(function(b,i){b.ex=ex[i]});m=miss(ex);L.push('展示タイムを入れました。'+(m.length?m.join('・')+'号艇の展示タイムは読めなかったので、手で入れてください。':''))}
+    if(ex){S.boats.forEach(function(b,i){b.ex=ex[i]});m=miss(ex);L.push('展示タイムを入れました。'+(m.length?m.join('・')+'号艇の展示タイムは読めなかったので、手で入れてください。':''))}else L.push('展示タイムは読めませんでした。展示タイムの表も写っているのに入らないときは、手で入れてください。');
     if(st){S.day.xst=st.xst;m=miss(st.xst);L.push('展示STを入れました。'+(m.length?m.join('・')+'号艇の展示STは読めなかったので、手で入れてください。':'')+(st.f.length?st.f.join('・')+'号艇はF（フライング）などなので空欄です。':''));
       if(st.crs){S.day.crs=st.crs;var ch=st.crs.map(function(c,i){return c!=i+1?(i+1)+'号艇が'+c+'コース':0}).filter(Boolean);L.push('進入は'+(ch.length?ch.join('、')+'です。':'枠なりです。'))}
       else L.push('進入は読めなかったので、変わった艇があれば直してください。')}
