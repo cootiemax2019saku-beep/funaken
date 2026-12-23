@@ -28,6 +28,7 @@ if (!fs.existsSync(DIR)) fs.mkdirSync(DIR);
 
 // 1) 今日の、まだ締切前のレースの買い目を記録（すでに記録したレースは書き換えない）
 const races = readJSON(path.join(DATA, 'races.json'), { days: [] });
+const roiT = readJSON(path.join(DATA, 'roi', 'today.json'), {});   // 回収ねらい（roi.py）
 let added = 0;
 for (const day of races.days || []) {
   if (day.date !== today) continue;
@@ -42,7 +43,9 @@ for (const day of races.days || []) {
       plan(ctx.planHit(R.C.tri, ctx.MDEF.hit, ctx.MMAX.hit, null)), plan(ctx.planMan(R.C.tri, ctx.MDEF.man, ctx.MMAX.man, null)), null,
       // [7] 渾身（3連単の上位10点）と本線（3連複の上位6点）: [目, 確率]、[8] 自信度★
       { t: R.C.tri.slice(0, 10).map(c => [c.k.map(x => x + 1).join(''), +c.p.toFixed(4)]), f: R.C.trio.slice(0, 6).map(c => [c.k.map(x => x + 1).join(''), +c.p.toFixed(4)]) },
-      ctx.raceGrade(R.C, ctx.manshuProb(R.C.tri)).star]);
+      ctx.raceGrade(R.C, ctx.manshuProb(R.C.tri)).star,
+      // [9] 回収ねらい: [[券種, 目, 確率, 推定払戻(倍), 期待値, 買い1/参考0]...]（計算できなかったときは null）、[10] 払戻 [3連複, 2連単, 2連複]
+      roiT.fixed === today && ((roiT.days || {})[today] || {})[v.jcd + '-' + r.no] || null, null]);
     added++;
   }
   if (added) writeJSON(f, rec);
@@ -59,6 +62,7 @@ for (const fn of files.slice(-4)) {
   for (const x of rec.r) {
     const z = res[x[0] + '-' + x[1]];
     if (z && !x[6]) { x[6] = [z.t3.replace(/-/g, ''), z.p3 || 0]; ch++; }
+    if (z && x.length > 10 && !x[10]) { x[10] = [z.pf3 || 0, z.p2 || 0, z.pf2 || 0]; ch++; }
   }
   if (ch) { writeJSON(f, rec); judged += ch; }
 }

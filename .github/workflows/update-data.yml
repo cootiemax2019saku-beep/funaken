@@ -32,6 +32,14 @@ jobs:
       - name: 公式データを取得して変換
         run: python update_data.py
 
+      # 回収ねらい: 今日・明日のレースの「買い／見送り」を計算（roi.py）。失敗しても番組表・結果の保存は止めない
+      - name: 回収ねらいを計算
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          pip install -q numpy
+          python roi.py pick
+
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
