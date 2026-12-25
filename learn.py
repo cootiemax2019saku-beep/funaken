@@ -28,6 +28,7 @@ WIN_DAYS = 14         # 検証期間1つの長さ
 N_WIN = 4             # 検証期間の数
 MIN_GAIN = 0.0005     # 採用: どの期間でも 3連単の対数損失がこれ以上下がること
 MAX_ON = 7            # 同時に採用する手がかりの上限（つまみを少なく保つ）
+CAL_DAYS = 28         # 的中確率の補正に必要な記録の日数（1週間だと、荒れない週が続いただけで大きくずれて見える）
 CAL_MIN = 300         # 的中確率の点検に必要な「買い」のレース数
 DIR = {'北': 0, '北東': 45, '東': 90, '南東': 135, '南': 180, '南西': 225, '西': 270, '北西': 315}
 G = [[0], [1], [2, 3], [4, 5]]
@@ -51,11 +52,13 @@ CANDS = {
     'rec': ('最近の調子（直近20走の平均着）', 1),
     'tc': ('今節の展示タイム（前日まで、同じレースの平均との差）', 1),
     'mt': ('そのモーターの展示タイム（直近60日、同じレースの平均との差）', 1),
+    'mr': ('モーター実績（直近60日、予想よりどれだけ3着以内に来たか）', 1),
     'yusho1': ('優勝戦の1号艇', 1),
     'jun1': ('準優勝戦の1号艇', 1),
     'kotei1': ('進入固定レースの1号艇', 1),
     'night1': ('ナイターの1号艇', 1),
 }
+ALL3 = ('mr',)         # 1着だけでなく2着・3着の式にも足す手がかり（係数は P.cs = {名前: [2着, 3着]}）
 RT_KEY = {'yusho1': 'y', 'jun1': 'j', 'kotei1': 'k', 'night1': 'n'}
 ORDER = list(CANDS)
 
@@ -122,6 +125,8 @@ def feat(name, R, phi=None):
         E = tune.dev(_x(R, 'cur'))
     elif name in ('tc', 'mt'):
         E = tune.dev(_x(R, name, 0.1))
+    elif name == 'mr':
+        E = tune.dev(_x(R, 'mr'))
     elif name == 'rec':
         E = tune.dev(_x(R, 'rec'))
     elif name in RT_KEY:
@@ -162,20 +167,46 @@ def fit_off(R, V, P, E):
     return minimize(f, np.zeros(E.shape[2]), method='BFGS').x
 
 
-def loss(R, V, P, E, w):
+def fit_st(R, V, P, names):
+    """2着・3着にも効かせる手がかり（ALL3）の係数を、今の式の上に求める。{名前: [2着, 3着]}"""
+    ns = [n for n in names if n in ALL3]
+    if not ns:
+        return {}
+    F = tune.feats(R, V)
+    O, ar, m2, m3 = tune.masks(R)
+    E, W = stack(ns, R, None), []
+    for T, d, m, c in (('T2', 'd2', m2, 1), ('T3', 'd3', m3, 2)):
+        b = tune.ust(P[T], P[d], F, O[:, 0])
+        f = lambda w: -tune.lsm(b + E @ w, m)[ar, O[:, c]].mean() + 1e-4 * (w ** 2).sum()
+        W.append(minimize(f, np.zeros(len(ns)), method='BFGS').x)
+    return {n: [round(float(W[0][i]), 4), round(float(W[1][i]), 4)] for i, n in enumerate(ns)}
+
+
+def add_st(R, cs):
+    """2着・3着の式に足す値（レース数×6艇）を2つ"""
+    a = [np.zeros((len(R), 6)), np.zeros((len(R), 6))]
+    for n, k in (cs or {}).items():
+        x = feat(n, R)[:, :, 0]
+        a = [a[0] + k[0] * x, a[1] + k[1] * x]
+    return a
+
+
+def loss(R, V, P, E, w, cs=None):
+    s2, s3 = add_st(R, cs)
     F = tune.feats(R, V)
     O, ar, m2, m3 = tune.masks(R)
     u1 = tune.u1(np.array(P['s1']), F) + (E @ w if E.shape[2] else 0)
     a = tune.lsm(u1)[ar, O[:, 0]]
-    b = tune.lsm(tune.ust(P['T2'], P['d2'], F, O[:, 0]), m2)[ar, O[:, 1]]
-    c = tune.lsm(tune.ust(P['T3'], P['d3'], F, O[:, 0]), m3)[ar, O[:, 2]]
+    b = tune.lsm(tune.ust(P['T2'], P['d2'], F, O[:, 0]) + s2, m2)[ar, O[:, 1]]
+    c = tune.lsm(tune.ust(P['T3'], P['d3'], F, O[:, 0]) + s3, m3)[ar, O[:, 2]]
     return float(-(a + b + c).mean())
 
 
-def perm_probs(R, V, P, E, w):
+def perm_probs(R, V, P, E, w, cs=None):
     """3連単120通りの確率（レース数×6×6×6、ありえない並びは0）"""
     F = tune.feats(R, V)
     N = len(R)
+    s2, s3 = add_st(R, cs)
     u1 = tune.u1(np.array(P['s1']), F) + (E @ w if E.shape[2] else 0)
     p1 = np.exp(tune.lsm(u1))
     out = np.zeros((N, 6, 6, 6))
@@ -183,8 +214,8 @@ def perm_probs(R, V, P, E, w):
         win = np.full(N, a)
         m2 = np.ones((N, 6), bool)
         m2[:, a] = False
-        p2 = np.exp(tune.lsm(tune.ust(P['T2'], P['d2'], F, win), m2))
-        u3 = tune.ust(P['T3'], P['d3'], F, win)
+        p2 = np.exp(tune.lsm(tune.ust(P['T2'], P['d2'], F, win) + s2, m2))
+        u3 = tune.ust(P['T3'], P['d3'], F, win) + s3
         for b in range(6):
             if b == a:
                 continue
@@ -199,9 +230,9 @@ def perm_probs(R, V, P, E, w):
 TRIO_IDX = [c for c in itertools.combinations(range(6), 3)]
 
 
-def hits(R, V, P, E, w):
+def hits(R, V, P, E, w, cs=None):
     """当たり数: 3連単の上位1・3・5・10点（渾身）、3連単6点、3連複4点。予想の合計も"""
-    pp = perm_probs(R, V, P, E, w)
+    pp = perm_probs(R, V, P, E, w, cs)
     N = len(R)
     flat = pp.reshape(N, 216)
     order = np.argsort(-flat, axis=1)
@@ -251,9 +282,10 @@ def judge(R, names_list, log, P_now=None, hit=None):
         phi = venue_phi(TR, P, V)
         for names in names_list:
             w = fit_off(TR, V, P, stack(list(names), TR, phi))
-            res[names].append(loss(TE, V, P, stack(list(names), TE, phi), w))
+            cs = fit_st(TR, V, P, names)
+            res[names].append(loss(TE, V, P, stack(list(names), TE, phi), w, cs))
             if hit is not None:
-                hit.setdefault(names, []).append(hits(TE, V, P, stack(list(names), TE, phi), w))
+                hit.setdefault(names, []).append(hits(TE, V, P, stack(list(names), TE, phi), w, cs))
         log(f'  検証期間 {s}〜{e}: 学習 {len(TR)}R・検証 {len(TE)}R')
     return res
 
@@ -276,9 +308,11 @@ def calibrate(data_dir, P, log):
     cal = dict(P.get('cal') or {'hit': 1, 'man': 1})
     msgs = []
     recs = []
+    nd = 0
     for f in sorted(glob.glob(os.path.join(data_dir, 'picks', '2*.json')))[-56:]:
         x = _load(f, None)
         if x:
+            nd += any(r[6] and r[6][1] > 0 for r in x.get('r', []))
             recs += [r for r in x.get('r', []) if r[6] and r[6][1] > 0]
     for ix, key, lab in ((4, 'hit', '的中重視'), (5, 'man', '万舟重視')):
         a = [r for r in recs if r[ix] and r[ix][0]]
@@ -290,7 +324,9 @@ def calibrate(data_dir, P, log):
         exp, act, sd = pa.sum(), hit.sum(), math.sqrt((pa * (1 - pa)).sum())
         z = (act - exp) / max(sd, 1e-9)
         line = f'{lab}: 予想 {exp / len(a) * 100:.1f}% → 実際 {act / len(a) * 100:.1f}%（{len(a)}レース）'
-        if abs(z) > 2:
+        if abs(z) > 2 and nd < CAL_DAYS:
+            msgs.append(line + f'、ずれはあるが記録がまだ{nd}日分（{CAL_DAYS}日たまるまで補正しない）')
+        elif abs(z) > 2:
             k = float(np.clip(cal.get(key, 1) * act / exp, .8, 1.25))
             msgs.append(line + f'、ずれが大きいので確率の補正を {cal.get(key, 1):.2f}→{k:.2f} に')
             cal[key] = round(k, 3)
@@ -307,7 +343,9 @@ def calibrate(data_dir, P, log):
         exp, act, sd = pa.sum(), float(sum(1 for x in a if x[1])), math.sqrt((pa * (1 - pa)).sum())
         z = (act - exp) / max(sd, 1e-9)
         line = f'{lab}: 予想 {exp / len(a) * 100:.1f}% → 実際 {act / len(a) * 100:.1f}%（{len(a)}レース）'
-        if abs(z) > 2:
+        if abs(z) > 2 and nd < CAL_DAYS:
+            msgs.append(line + f'、ずれはあるが記録がまだ{nd}日分（{CAL_DAYS}日たまるまで補正しない）')
+        elif abs(z) > 2:
             k = float(np.clip(cal.get(key, 1) * act / exp, .8, 1.25))
             msgs.append(line + f'、ずれが大きいので確率の補正を {cal.get(key, 1):.2f}→{k:.2f} に')
             cal[key] = round(k, 3)
@@ -316,7 +354,7 @@ def calibrate(data_dir, P, log):
     return cal, msgs
 
 
-def run(data_dir, today=None, log=print, try_all=False):
+def run(data_dir, today=None, log=print, try_all=False, only=None):
     t0 = time.time()
     today = today or dt.date.today()
     pp = os.path.join(data_dir, 'params.json')
@@ -343,6 +381,8 @@ def run(data_dir, today=None, log=print, try_all=False):
                 i = (i + 1) % len(ORDER)
             todo = [ORDER[i]]
             st['next'] = (i + 1) % len(ORDER)
+    if only:                                             # 指定した候補だけを試す（手元での確認用）
+        todo = [n for n in only if n not in on]
     base = tuple(on)
     sets = [base] + [base + (c,) for c in todo] + [tuple(x for x in on if x != a) for a in on]
     sets = list(dict.fromkeys(sets))
@@ -392,6 +432,7 @@ def run(data_dir, today=None, log=print, try_all=False):
             newP['dw' if n == 'wind' else 'dv'] = [round(float(x), 4) for x in w[pos:pos + k]]
         pos += k
     newP['cx'] = cx
+    newP['cs'] = fit_st(TR, V, P, on)
     # 今の式より悪くならないか（直近の検証期間で、今の係数と比べる）
     s, e, _ = windows(days)[0]
     TE = [r for r in R if s <= r['d'] <= e]
@@ -404,8 +445,8 @@ def run(data_dir, today=None, log=print, try_all=False):
             else:
                 out += list(PP.get('dw' if n == 'wind' else 'dv') or [0, 0, 0, 0])
         return np.array(out, float)
-    l_old = loss(TE, V, P, stack(old_on, TE, phi), w_of(P, old_on))
-    l_new = loss(TE, V, newP, stack(on, TE, phi), w_of(newP, on))
+    l_old = loss(TE, V, P, stack(old_on, TE, phi), w_of(P, old_on), P.get('cs'))
+    l_new = loss(TE, V, newP, stack(on, TE, phi), w_of(newP, on), newP['cs'])
     if l_new > l_old + 1e-4:
         entries.append(dict(cand=None, adopted=False, why=f'入れ替えると直近の期間で今の式より悪くなる（{l_old:.4f}→{l_new:.4f}）ので、今の式のまま'))
         on, newP = old_on, dict(P)
@@ -434,4 +475,4 @@ def run(data_dir, today=None, log=print, try_all=False):
 if __name__ == '__main__':
     import sys
     run(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data'),
-        try_all='--all' in sys.argv)
+        try_all='--all' in sys.argv, only=[a[7:] for a in sys.argv if a.startswith('--only=')] or None)

@@ -76,6 +76,7 @@ class Appearances:
     def __init__(self):
         self.a = {}
         self.m = {}   # (場, モーター番号) → [(日, 展示タイムの平均との差)]
+        self.p = {}   # (場, モーター番号) → [(日, 3着以内だったか − 予想の確率)]
 
     def add(self, d, jcd, regs, kb, mots=None):
         # 展示タイムは同じレースの平均との差にする（場・水面・日で全体が速い/遅いのを除く）。大きく外れた値は使わない
@@ -153,8 +154,32 @@ class Appearances:
         if not L:
             return None
         lim = (_date(d) - dt.timedelta(days=60)).strftime('%Y%m%d')
-        v = [t for x, t in L if lim <= x < d]
+        v = [t for _, t in L[bisect.bisect_left(L, (lim,)):bisect.bisect_left(L, (d,))]]
         return round(sum(v) / (len(v) + 5), 4) if len(v) >= 5 else None
+
+    def add_p3(self, d, h, x, p3):
+        """モーター実績のもと: 予想（data/roi/p3、その日より前の情報だけで出した3着以内の確率）と結果の差"""
+        H = {(q[0], q[1]): q for q in h["r"]}
+        X = {(q[0], q[1]): q for q in x["r"]}
+        for j, no, p in p3 or []:
+            t = (((H.get((j, no)) or [None] * 5)[4]) or {}).get("t3")
+            top = {int(c) - 1 for c in (t or "").split("-") if c.isdigit()}
+            if len(top) != 3:
+                continue
+            xb = (X[(j, no)][4] or []) if (j, no) in X else []
+            for i in range(6):
+                mot = xb[i][6] if i < len(xb) and xb[i] and len(xb[i]) > 6 else None
+                if mot:
+                    self.p.setdefault((j, mot), []).append((d, (i in top) - p[i] / 1000))
+
+    def mres(self, jcd, no, d):
+        """モーター実績: 予想よりどれだけ3着以内に来たか（直近60日、d より前）。少ないときは0へ寄せる（roi.Resid と同じ）"""
+        if not no:
+            return None
+        lim = (_date(d) - dt.timedelta(days=60)).strftime('%Y%m%d')
+        L = self.p.get((jcd, no), [])
+        v = [t for _, t in L[bisect.bisect_left(L, (lim,)):bisect.bisect_left(L, (d,))]]
+        return round(sum(v) / (len(v) + 15), 4)
 
     def cw(self, reg, d):
         """自前の展開データ: コースごとの1着率（直近365日、全国平均へ寄せる）。[1〜6コース]"""
@@ -196,6 +221,9 @@ class Appearances:
     def done(self):
         for v in self.a.values():
             v.sort(key=lambda x: x[:3])
+        for q in (self.m, self.p):          # 日付順（mot・mres が二分探索で切り出す）
+            for v in q.values():
+                v.sort(key=lambda x: x[0])
 
     def zen(self, reg, d, jcd):
         """d の節より前の、いちばん最近の節の平均着（d より前の記録だけ）。分からなければ None"""
@@ -245,6 +273,7 @@ def appearances(data_dir, upto=None, days=400):
             k = r[5] if len(r) > 5 else None
             if k and k.get("b") and (r[0], r[1]) in regs:
                 A.add(x["d"], r[0], regs[(r[0], r[1])], k["b"], [b[6] if b and len(b) > 6 else None for b in (r[4] or [])])
+        A.add_p3(x["d"], h, x, _load(os.path.join(data_dir, "roi", "p3", os.path.basename(f))))
     A.done()
     return A
 
@@ -262,6 +291,7 @@ def boat_extra(data_dir, d, jcd, reg, xb, A, rt=None):
         o.update(A.feats(reg, d, jcd))
     if A:
         o["mt"] = A.mot(jcd, g(6), d)
+        o["mr"] = A.mres(jcd, g(6), d)
     if rt is not None:
         o["rt"] = rt
     return o

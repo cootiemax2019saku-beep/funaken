@@ -440,12 +440,14 @@ function cxFeat(n,bs){
   /* ■3 の候補（learn.feat と同じ定義） */
   if(n=='cw')return devs(X.map(function(x,i){return x.cw&&x.cw[i]>0?Math.log(x.cw[i]/CW_PRIOR[i]):null}));
   if(n=='st_sd')return dv('sd',.01);if(n=='fcnt')return dv('fc',1);if(n=='cur')return dv('cur',1);if(n=='rec')return dv('rec',1);
-  if(n=='tc'||n=='mt')return dv(n,.1);
+  if(n=='tc'||n=='mt')return dv(n,.1);if(n=='mr')return dv('mr',1);
   var RT={yusho1:'y',jun1:'j',kotei1:'k',night1:'n'};if(RT[n]){var rt=X[0].rt||{};return[rt[RT[n]]?1:0,0,0,0,0,0]}
   return[0,0,0,0,0,0];
 }
 /* 当日の展示タイムが入っているときは、過去の展示タイムの手がかり（tc・mt）を半分にする（重なって効きすぎるため。8期間すべてで展示タイムだけより良いと確認） */
 function cxAdd(bs){var a=[0,0,0,0,0,0],hv=bs.filter(function(b){return pos(b.ex)!=null}).length>=5?.5:1;if(P.cx)Object.keys(P.cx).forEach(function(n){var f=cxFeat(n,bs),c=P.cx[n];if(typeof c=='number'){if(n=='tc'||n=='mt')c*=hv;f.forEach(function(x,i){a[i]+=c*x})}});return a}
+/* 2着・3着にも効かせる手がかり（P.cs = {名前: [2着, 3着]}、今はモーター実績だけ） */
+function csAdd(bs){var a=[[0,0,0,0,0,0],[0,0,0,0,0,0]];if(P.cs)Object.keys(P.cs).forEach(function(n){var f=cxFeat(n,bs),c=P.cs[n];if(Array.isArray(c))f.forEach(function(x,i){a[0][i]+=(c[0]||0)*x;a[1][i]+=(c[1]||0)*x})});return a}
 function model(boats,in1,day){
   var v=clamp(in1/100,.2,.85);
   var base=[v].concat(NAT.map(function(x){return x*(1-v)/.45}));
@@ -486,7 +488,8 @@ function predict(boats,in1,day){
     return{w:b.w,l:b.l,m:b.m,st:st,ex:b.ex,x:b.x}});
   var M=model(bs,in1,day),F=M.F;
   /* 2着・3着: 1着の艇ごとに来やすさが変わる（展開の連動）。表 T2/T3 は実際の結果から求めた値 */
-  function stage(T,d,k,s){var kx=P.exk?P.exk[s]:k*P.ex;return function(i,j){return Math.exp(T.at(i).at(j)+d[0]*F.wd[j]+d[1]*F.ld[j]+d[2]*F.md[j]+d[3]*F.sd[j]+kx*F.xd[j])}}
+  var sa=csAdd(bs);
+  function stage(T,d,k,s){var kx=P.exk?P.exk[s]:k*P.ex;return function(i,j){return Math.exp(T.at(i).at(j)+d[0]*F.wd[j]+d[1]*F.ld[j]+d[2]*F.md[j]+d[3]*F.sd[j]+kx*F.xd[j]+sa[s][j])}}
   var C=build(M.p,stage(P.T2,P.d2,.8,0),stage(P.T3,P.d3,.7,1));
   var Q=build(M.pub,function(i,j){return Math.pow(M.pub[j],P.pub[10])},function(i,k){return Math.pow(M.pub[k],P.pub[11])});
   var c=Math.exp(P.pub[12]);
@@ -1159,6 +1162,7 @@ function whyBullets(R,fav,G,man){
   reasons(M).forEach(function(t){r.push(t)});
   [['tc','今節の展示タイム（前日まで）'],['mt','モーターの展示タイム（直近60日）']].forEach(function(q){if(!P.cx||!P.cx[q[0]])return;
     var v=b.map(function(z){return z.x&&z.x[q[0]]!=null?z.x[q[0]]:9}),m=Math.min.apply(null,v);if(m<=-.03)r.push(q[1]+'がいちばん良いのは'+(v.indexOf(m)+1)+'号艇（平均より'+(-m).toFixed(2)+'秒速い）。')});
+  if(P.cx&&P.cx.mr){var mv=b.map(function(z){return z.x&&z.x.mr!=null?z.x.mr:-9}),mm=Math.max.apply(null,mv);if(mm>=.05)r.push('モーター実績（直近60日）がいちばん良いのは'+(mv.indexOf(mm)+1)+'号艇（予想より3着以内に多く来ているモーター）。')}
   r.push('レースの性格は「'+G.ch+'」（万舟になる確率 '+pct(man)+'）。'+(G.ch=='荒れそう'?'4〜6号艇がらみの目も上位に来やすいレースです。':G.ch=='堅い'?'上位の目に人気どころが並びやすいレースです。':''));
   return r;
 }
@@ -1668,7 +1672,7 @@ var PKEY='funaken-params-v1',PINFO=null;
 function applyParams(d){
   try{var q=d&&d.P;function okA(a,n){return Array.isArray(a)&&a.length==n&&a.every(function(x){return typeof x=='number'&&isFinite(x)})}
     if(!q||!okA(q.s1,13)||!okA(q.pub,13)||!okA(q.d2,4)||!okA(q.d3,4)||!Array.isArray(q.T2)||q.T2.length!=6||!q.T2.every(function(r){return okA(r,6)})||!Array.isArray(q.T3)||q.T3.length!=6||!q.T3.every(function(r){return okA(r,6)}))return false;
-    P={s1:q.s1,T2:q.T2,d2:q.d2,T3:q.T3,d3:q.d3,pub:q.pub,ex:typeof q.ex=='number'?q.ex:P.ex,sg:q.sg>=.3&&q.sg<=1?q.sg:P.sg,oc:q.oc&&q.oc.tri?q.oc:P.oc,exk:okA(q.exk,2)?q.exk:undefined,dw:okA(q.dw,4)?q.dw:undefined,dv:okA(q.dv,4)?q.dv:undefined,cx:q.cx&&typeof q.cx=='object'?q.cx:undefined,cal:q.cal&&q.cal.hit>0&&q.cal.man>0?q.cal:undefined};
+    P={s1:q.s1,T2:q.T2,d2:q.d2,T3:q.T3,d3:q.d3,pub:q.pub,ex:typeof q.ex=='number'?q.ex:P.ex,sg:q.sg>=.3&&q.sg<=1?q.sg:P.sg,oc:q.oc&&q.oc.tri?q.oc:P.oc,exk:okA(q.exk,2)?q.exk:undefined,dw:okA(q.dw,4)?q.dw:undefined,dv:okA(q.dv,4)?q.dv:undefined,cx:q.cx&&typeof q.cx=='object'?q.cx:undefined,cs:q.cs&&typeof q.cs=='object'?q.cs:undefined,cal:q.cal&&q.cal.hit>0&&q.cal.man>0?q.cal:undefined};
     if(d.V)VENUES.forEach(function(v,i){var x=d.V[i+1];if(x>=.2&&x<=.85)v[1]=Math.round(x*100)});
     PINFO={fitted:d.fitted,through:d.through,races:d.races,days:d.days,sig:JSON.stringify(q)};RCACHE.key=null;return true;
   }catch(e){return false}

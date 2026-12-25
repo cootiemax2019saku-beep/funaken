@@ -210,8 +210,8 @@ def run(data_dir, today=None, log=print):
     Pall['ex'] = keep.get('ex', -3)
     Pall['oc'] = keep.get('oc', {"tri": 1, "trio": 1.1, "ex": 1.1, "quin": 1.17})
     # 当日情報（展示タイムの2・3着への効き、風・波）の係数は段階Bで過去の実データから決めた値。週1の調整では変えずに引き継ぐ
-    # cx（採用された手がかり）・cal（当たる確率の補正）は learn.py が決める
-    for k in ('exk', 'dw', 'dv', 'cx', 'cal'):
+    # cx・cs（採用された手がかり）・cal（当たる確率の補正）は learn.py が決める
+    for k in ('exk', 'dw', 'dv', 'cx', 'cs', 'cal'):
         if k in keep:
             Pall[k] = keep[k]
     out = {"fitted": today.strftime('%Y-%m-%d'), "through": days[-1], "races": len(R), "days": len(days),

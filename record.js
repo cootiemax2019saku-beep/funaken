@@ -18,7 +18,7 @@ function writeJSON(f, x) { fs.writeFileSync(f, JSON.stringify(x)); }
 const prm = readJSON(path.join(DATA, 'params.json'), null);
 if (prm && prm.P && prm.P.s1) {
   ctx.__q = prm.P;
-  vm.runInContext('P={s1:__q.s1,T2:__q.T2,d2:__q.d2,T3:__q.T3,d3:__q.d3,pub:__q.pub,ex:typeof __q.ex=="number"?__q.ex:P.ex,sg:__q.sg>=.3&&__q.sg<=1?__q.sg:P.sg,oc:__q.oc&&__q.oc.tri?__q.oc:P.oc,exk:__q.exk,dw:__q.dw,dv:__q.dv,cx:__q.cx,cal:__q.cal}', ctx);
+  vm.runInContext('P={s1:__q.s1,T2:__q.T2,d2:__q.d2,T3:__q.T3,d3:__q.d3,pub:__q.pub,ex:typeof __q.ex=="number"?__q.ex:P.ex,sg:__q.sg>=.3&&__q.sg<=1?__q.sg:P.sg,oc:__q.oc&&__q.oc.tri?__q.oc:P.oc,exk:__q.exk,dw:__q.dw,dv:__q.dv,cx:__q.cx,cs:__q.cs,cal:__q.cal}', ctx);
   if (prm.V) ctx.VENUES.forEach((v, i) => { const x = prm.V[i + 1]; if (x >= .2 && x <= .85) v[1] = Math.round(x * 100); });
 }
 const in1 = jcd => { const v = ctx.VENUES[jcd - 1]; return v ? v[1] : 55; };
