@@ -1173,7 +1173,7 @@ function roiBuys(a){return(a||[]).filter(function(c){return c[5]})}
 function roiKey(t,c){return c.split('').map(Number).map(function(x){return x-1})}
 function roiHit(t,c,o){var k=o.slice(0,t=='trio'?3:2).map(String),b=c.split('');return t=='ex'?k.join('')==c:k.sort().join('')==b.sort().join('')}
 function roiBt(){if(!ROIBT)return'';var a=ROIBT.all,p=ROIBT.per,lo=p.filter(function(x){return x[6]<x[5]}).length;
-  return'過去の計算では、期待値'+ROIBT.th+'以上の目の回収率は約'+Math.round(a[4]/a[3]*100)+'%（'+p.length+'期間のうち'+lo+'期間は100%未満）。条件選びまで過去の時点に戻してやり直すと約'+Math.round(ROIBT.auto)+'%でした。';}
+  return'過去の計算では、期待値'+ROIBT.th+'以上の目の回収率は約'+Math.round(a[4]/a[3]*100)+'%（'+p.length+'期間のうち'+lo+'期間は100%未満）。'+(ROIBT.fresh?'買い方を決めたあとに、見ていなかった別の期間で確かめると約'+Math.round(ROIBT.fresh[4]/ROIBT.fresh[3]*100)+'%でした。':'');}
 function drawRoi(RS){
   var el=$('roiBody'),a=S.pick&&!S.sample?roiOf(S.pick.date,S.pick.jcd,S.pick.no):null;
   if(!a){el.innerHTML=S.pick&&ROI?'<div class="group roigrp"><div class="g-head"><h3>回収ねらい</h3></div><div class="psum muted">このレースの計算はまだありません。毎朝の自動更新で入ります。</div></div>':'';return}
@@ -1562,7 +1562,7 @@ function roiStats(need,rate,roi,sum,md){
     '<div class="st-tbl fit"><table><thead><tr><th>券種</th><th>点数</th><th>的中</th><th>回収率</th></tr></thead><tbody>'+['quin','trio','ex'].map(function(k){var v=by[k];return'<tr><td>'+RTN[k]+'</td><td>'+v[0]+'</td><td>'+v[1]+'回</td><td>'+roi(v[2],v[0]*100)+'</td></tr>'}).join('')+'</tbody></table></div><p class="muted" style="margin:0">その日の朝に出していた買い目を、公式の結果で自動判定した本番の成績です。'+(hr<100?'<b>的中が100回に届くまでは「参考」</b>（たまたまの影響が大きいため）。':'')+'</p>':
     '<p class="muted" style="margin:0">本番の記録は2026/12/24から始まります。買い目を朝に保存し、結果が出たら自動で集計します。</p>');
   if(ROIBT){var a=ROIBT.all,ym=function(d){return(+d.slice(2,4))+'/'+(+d.slice(4,6))+'/'+(+d.slice(6))};
-    h+='<details class="more"><summary>過去の計算での成績（'+ROIBT.per.length+'期間）</summary><div class="more-in"><p class="muted" style="margin:0">各期間より前の結果だけで式を作り、その期間を買ったとしての計算（期待値'+ROIBT.th+'以上・1点100円）。買い方を選ぶときにこの期間の結果も見ているので、本番はこれより下がると考えてください（条件選びまで過去の時点に戻してやり直すと、後半10期間で約'+Math.round(ROIBT.auto)+'%）。</p><div class="st-tbl fit"><table><thead><tr><th>期間</th><th>買った</th><th>的中</th><th>回収率</th></tr></thead><tbody><tr class="all"><td>全体</td><td>'+a[1].toLocaleString()+'R</td><td>'+rate(a[2],a[1])+'（'+a[2]+'回）</td><td>'+roi(a[4],a[3])+'</td></tr>'+
+    h+='<details class="more"><summary>過去の計算での成績（'+ROIBT.per.length+'期間）</summary><div class="more-in"><p class="muted" style="margin:0">各期間より前の結果だけで式を作り、その期間を買ったとしての計算（期待値'+ROIBT.th+'以上・1点100円）。買い方を選ぶときにこの期間の結果も見ているので、本番はこれより下がると考えてください（条件選びまで過去の時点に戻してやり直すと、後半10期間で約'+Math.round(ROIBT.auto)+'%）。'+(ROIBT.fresh?'<b>買い方を決めたあとに、見ていなかった2025/6/12〜11/26で1回だけ確かめた結果は '+Math.round(ROIBT.fresh[4]/ROIBT.fresh[3]*100)+'%</b>（'+ROIBT.fresh[1].toLocaleString()+'レース・的中'+ROIBT.fresh[2]+'回）。いちばん実力に近い数字です。':'')+'</p><div class="st-tbl fit"><table><thead><tr><th>期間</th><th>買った</th><th>的中</th><th>回収率</th></tr></thead><tbody><tr class="all"><td>全体</td><td>'+a[1].toLocaleString()+'R</td><td>'+rate(a[2],a[1])+'（'+a[2]+'回）</td><td>'+roi(a[4],a[3])+'</td></tr>'+
       ROIBT.per.slice().reverse().map(function(x){return'<tr><td>'+ym(x[0])+'〜</td><td>'+x[3]+'R</td><td>'+rate(x[4],x[3])+'（'+x[4]+'回）</td><td>'+roi(x[6],x[5])+'</td></tr>'}).join('')+'</tbody></table></div></div></details>'}
   return h;
 }
