@@ -97,7 +97,7 @@ input,select,textarea{font-size:16px!important}
 .orange{color:#e8750a!important}
 .stars{color:#e0a100;letter-spacing:-1px;font-style:normal}.stars .st0{color:var(--line)}.rchip .stars{font-size:10px;opacity:1}.stars.big{font-size:18px}
 .rchip small.chl{font-size:10px;font-weight:700;opacity:1;border-radius:99px;padding:0 4px;white-space:nowrap}.chk{color:var(--solid)}.cha{color:#e8750a}.chf{color:var(--muted)}.rchip[aria-pressed="true"] small.chl,.rchip[aria-pressed="true"] .stars .st0{color:inherit;opacity:.8}
-.kgrp{border-left:5px solid #c58a00}.kseg,.wseg{display:grid;gap:4px;padding:8px 12px}.kseg{grid-template-columns:repeat(5,minmax(0,1fr))}.wseg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kgrp{border-left:5px solid #c58a00}.sgrp{border-left:5px solid #1c7a4c}.sopt{padding:0 12px 8px;display:flex;flex-direction:column;gap:6px}.sgrp .wseg{grid-template-columns:repeat(3,minmax(0,1fr))}.sgrp tr.cutrow td{opacity:.45}.sgrp .tseg>span{min-width:4.2em}.kseg,.wseg{display:grid;gap:4px;padding:8px 12px}.kseg{grid-template-columns:repeat(5,minmax(0,1fr))}.wseg{grid-template-columns:repeat(2,minmax(0,1fr))}
 .kseg button,.wseg button,.moreseg button{border:1px solid var(--line);background:var(--soft);border-radius:8px;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;padding:0}
 .kseg button{height:42px;font-size:13px}.wseg button{height:46px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}.wseg button small{font-size:11px;font-weight:400}
 .kseg button[aria-pressed="true"]{background:#c58a00;border-color:#c58a00;color:#fff}.wseg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -257,6 +257,7 @@ tr.hit td:first-child::after{display:block;width:max-content;margin:3px 0 0}
   </div>
   <div id="roiBody"></div>
   <div id="kBody"></div>
+  <div id="slimBody"></div>
   <div id="whyBody"></div>
   <div id="wBody"></div>
   <div class="moreseg" id="moreSeg" role="group" aria-label="ほかの買い方"><button type="button" data-more="man">万舟だけ狙う</button><button type="button" data-more="ex2">2連単・2連複</button><button type="button" data-more="day">当日情報</button></div>
@@ -561,6 +562,15 @@ function fmFit(set){
   return n==set.length?{A:a,B:b,D:d}:null;
 }
 function mPlan(C,mode,target,od){return mode=='man'?planMan(C.tri,target,MMAX.man,od):planHit(C.tri,target,MMAX.hit,od)}
+/* 点数をしぼる: 来る確率の高い順に、目標の確率に届く最小の点数を選ぶ。トリガミ（当たっても払戻が使うお金を上回らない目）は外す（keep=true で外さない） */
+function slimPay(t,c,od){var r=od&&od[t+':'+c.k.join('')];return r>0?r:payX(t,c.o)}
+function slimPlan(list,t,target,max,od,keep){
+  var k=t=='tri'?calK('k'):t=='trio'?calK('f'):1,best=null;
+  for(var n=1;n<=max;n++){var L=[],cut=[],pa=0;
+    for(var i=0;i<list.length&&L.length<n;i++){var c=list[i];if(!keep&&slimPay(t,c,od)<=n)cut.push(c);else{L.push(c);pa+=c.p*k}}
+    best={set:L,cut:cut,n:L.length,pa:Math.min(pa,.99),ok:pa>=target};if(best.ok)return best}
+  return best;
+}
 /* 自信度★（本線＝3連複4点の当たる確率で5段階。境目は 10〜12月の検証11,884Rの5等分）と性格（万舟率） */
 var STAR_TH=[.50,.565,.625,.695];
 function raceGrade(C,man){var f4=C.trio.slice(0,4).reduce(function(s,c){return s+c.p},0),st=1;STAR_TH.forEach(function(t){if(f4>=t)st++});
@@ -1197,6 +1207,24 @@ function drawRoi(RS){
   h+='<div class="hit-lv zno">期待値＝来る確率×推定払戻。1を超えるほど、払戻の割に来やすい目です。'+roiBt()+'<b>まだ本番では確かめ切れておらず、100%超を保証するものではありません。</b>当たりは少なく（買ったレースの約8回に1回）、外れが続くこともあります。朝の情報だけの計算で、展示や風は入りません。「○倍未満なら見送り」は、締切前の実際のオッズと見くらべる計算上の目安で、効果は未検証です。</div></div>';
   el.innerHTML=h;
 }
+/* 点数をしぼる: 券種ごとに、目標の確率に届く最小の点数（slimPlan）。検証は CLAUDE.md §27 */
+var SLIM={ex:[.3,.4,.5,.6],trio:[.4,.5,.6,.7],tri:[.15,.2,.3,.4]},SLIM_D={ex:.5,trio:.6,tri:.3},SLIM_MX=[2,3,4,6],SLIM_T=['ex','trio','tri'];
+function slimSt(){var s=S.sl||{},g=s.g||{},o={t:SLIM[s.t]?s.t:'trio',g:{},mx:SLIM_MX.indexOf(s.mx)>=0?s.mx:3,keep:!!s.keep};SLIM_T.forEach(function(t){o.g[t]=SLIM[t].indexOf(g[t])>=0?g[t]:SLIM_D[t]});return o}
+function slimHtml(C,ord,od){
+  var s=slimSt(),PL={};SLIM_T.forEach(function(x){PL[x]=slimPlan(C[x],x,s.g[x],s.mx,od,s.keep)});
+  var t=s.t,p=PL[t],sep=TYPES[t].sep,hf=ord?hitFor(t,ord):null,cost=p.n*100,rows=[],left=p.set.length;
+  C[t].some(function(c){if(left<=0)return true;if(p.set.indexOf(c)>=0){rows.push([c,1]);left--}else if(p.cut.indexOf(c)>=0)rows.push([c,0]);return false});
+  var lo=p.set.length?Math.min.apply(null,p.set.map(function(c){return slimPay(t,c,od)*100})):0;
+  function seg(label,arr,attr,cur,txt){return'<div class="tseg" role="group" aria-label="'+label+'"><span>'+label+'</span>'+arr.map(function(v){return'<button type="button" data-'+attr+'="'+v+'" aria-pressed="'+(v==cur)+'">'+txt(v)+'</button>'}).join('')+'</div>'}
+  return'<div class="group sgrp"><div class="g-head"><h3>点数をしぼる</h3><span class="tag '+(p.ok?'solid':'tg')+'">'+(p.ok?p.n+'点で届く':'見送り向き')+'</span></div>'+
+    '<div class="wseg" role="group" aria-label="券種">'+SLIM_T.map(function(x){return'<button type="button" data-slt="'+x+'" aria-pressed="'+(x==t)+'">'+TNAME[x]+'<small>'+(PL[x].ok?PL[x].n+'点':'見送り向き')+'</small></button>'}).join('')+'</div>'+
+    '<div class="sopt">'+seg('目標',SLIM[t],'slg',s.g[t],tpct)+seg('上限',SLIM_MX,'slm',s.mx,function(v){return v+'点'})+seg('トリガミ',[0,1],'slk',s.keep?1:0,function(v){return v?'外さない':'外す'})+'</div>'+
+    (p.ok?'<div class="pmet"><div><small>使うお金</small><b>'+yen(cost)+'</b></div><div><small>どれか当たる確率</small><b>'+pct(p.pa)+'</b></div><div><small>当たれば</small><b>'+yen(r10(lo))+'〜</b></div></div>':
+      '<div class="hit-lv">上限の'+s.mx+'点では、目標の'+tpct(s.g[t])+'に届きません（'+p.n+'点で'+pct(p.pa)+'）。<b>このレースは見送り向きです。</b>下は参考です。</div>')+
+    '<table><thead><tr><th>買い目（'+TNAME[t]+'）</th><th>来る確率</th><th>推定払戻</th></tr></thead><tbody>'+
+    rows.map(function(q){var c=q[0],y=slimPay(t,c,od)*100;return'<tr class="'+(q[1]?(hf&&hf(c.k)?'hit':''):'cutrow')+'"><td>'+combo(c.k,sep)+'</td><td>'+pct(c.p)+'</td><td>'+yen(r10(y))+(q[1]?'':' <span class="tag tg">トリガミ</span>')+'</td></tr>'}).join('')+
+    '</tbody></table><div class="hit-lv zno">来る確率の高い順に、目標に届くいちばん少ない点数を出します（1点100円）。薄い行は、当たっても払戻が使うお金を上回らない見込みの目（トリガミ）で、買い目から外しています。払戻は推定です。検証（41,966レース）では、当たる確率は実際とほぼ同じでしたが、<b>回収率はどの券種・点数でも約77〜84%で、100%未満</b>でした。トリガミを外しても回収率は変わらず、目標に届くレースが減ります。</div></div>';
+}
 function drawPred(PR,useDay,R,fav,RS){
   var C=R.C,ord=RS&&RS.ord.length==3?RS.ord:null,man=manshuProb(C.tri),G=raceGrade(C,man),od=S.day&&S.day.odds;
   /* (1) 渾身の勝負: 予算÷100 点、来る確率の高い順の3連単 */
@@ -1209,7 +1237,7 @@ function drawPred(PR,useDay,R,fav,RS){
     '<table><thead><tr><th>買い目（3連単）</th><th>来る確率</th><th>推定払戻</th></tr></thead><tbody>'+
     L.map(function(c,i){var y=mPay(c,od)*100;return'<tr'+(hfT&&hfT(c.k)?' class="hit"':'')+'><td>'+combo(c.k,'-')+'</td><td>'+pct(Math.min(c.p*kk,.99))+'</td><td>'+yen(r10(y))+(y>=10000?' <span class="tag man">万舟</span>':'')+'</td></tr>'}).join('')+
     '</tbody></table><div class="hit-lv zno">アプリが「来る確率がいちばん高い」と見た3連単を、予算の点数ぶん（1点100円）上から出しています。堅い並びのことも、万舟の並びのこともあります。当たれば〜は推定払戻（過去の実払戻に合わせて補正）のいちばん低い目。当たる確率は過去の検証で実際の的中率とほぼ一致しますが、回収率は100%未満です。</div></div>';
-  $('kBody').innerHTML=h;
+  $('kBody').innerHTML=h;$('slimBody').innerHTML=slimHtml(C,ord,od);
   /* (2) 予想の理由 */
   $('whyBody').innerHTML='<div class="group"><div class="g-head"><h3>予想の理由</h3></div><ul class="why2">'+whyBullets(R,fav,G,man).map(function(t){return'<li>'+t+'</li>'}).join('')+'</ul></div>';
   /* (3) もっと広く買うなら（本線） */
@@ -1234,6 +1262,7 @@ function drawPred(PR,useDay,R,fav,RS){
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-p]');if(b&&b.closest('#ptabs')){S.ptab=b.dataset.p;save();render();return}
   b=e.target.closest('[data-kb]');if(b){S.kb=+b.dataset.kb;save();render();return}
+  b=e.target.closest('[data-slt],[data-slg],[data-slm],[data-slk]');if(b){var sl=slimSt(),bd=b.dataset;if(bd.slt)sl.t=bd.slt;else if(bd.slg)sl.g[sl.t]=+bd.slg;else if(bd.slm)sl.mx=+bd.slm;else sl.keep=bd.slk=='1';S.sl=sl;save();render();return}
   b=e.target.closest('[data-wide]');if(b){S.wide=b.dataset.wide;save();render();return}
   b=e.target.closest('[data-more]');if(b){var mv=b.dataset.more;if(mv=='day'){go('input',true);setTimeout(function(){var d=$('h-day');if(d)d.scrollIntoView({behavior:'smooth'})},60);return}S.more=S.more==mv?null:mv;if(mv=='ex2'&&S.ptab!='quin')S.ptab='ex';save();render();return}
   b=e.target.closest('[data-mm]');if(b){S.mm=b.dataset.mm;save();render();return}
