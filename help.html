@@ -231,20 +231,20 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
 </style>
 <section class="sec" id="verdict">
   <div class="sec-h"><span class="lane c5">5</span><h2>判定の見方</h2></div>
-  <p class="lead">「予想」の「くわしく」を開くと出ます。いちばん勝ちそうな艇（本命）の1着率で、3段階に分かれます（上のバーの「堅い」などもこれです）。</p>
+  <p class="lead">「予想」のいちばん上と上のバーに出ます。<b>万舟になる確率</b>で3段階に分けたもので、「出走」の一覧と同じ基準です。</p>
   <div class="meter">
-    <div style="background:#ffd9dc"><b>荒れそう</b><small>1着率 45%未満</small><small>本命は見送りも選択肢</small><small>配分 5：5</small></div>
-    <div style="background:#e8f1ff"><b>標準</b><small>45〜60%</small><small>2・3着は割れそう</small><small>配分 7：3</small></div>
-    <div style="background:#c9f0d6"><b>堅い</b><small>60%以上</small><small>本命を厚めに</small><small>配分 8：2</small></div>
+    <div style="background:#c9f0d6"><b>堅い</b><small>万舟になる確率 13%未満</small><small>万舟は出にくい</small></div>
+    <div style="background:#e8f1ff"><b>ふつう</b><small>13〜20%</small></div>
+    <div style="background:#ffd9dc"><b>荒れそう</b><small>20%以上</small><small>万舟が出やすい</small></div>
   </div>
-  <div class="scale"><span>0%</span><span>45%</span><span>60%〜</span></div>
+  <div class="tip"><b class="t">1着が割れていても「堅い」？</b><span>あります。たとえば力の近い3艇がそろい、残りの3艇と差があるレースは、1着は読みにくくても、3着までの顔ぶれは読みやすく、万舟も出にくくなります。1着の抜け具合は、判定の横の文（「○号艇が抜けています」「1着は割れていて…」）で分けて出します。</span></div>
   <div class="why">
     <div><b>🧱 壁の強さ</b>2号艇のSTが3号艇より遅いと、まくりが届きやすい</div>
     <div><b>⚡ ST最速</b>内側より速い艇は攻めが届く</div>
     <div><b>⏱ 展示の一番時計</b>入れると精度アップ</div>
     <div><b>🔧 モーター最上位</b>2連率がいちばん高い艇</div>
   </div>
-  <div class="tip"><b class="t">ポイント</b><span>「万舟になる確率」は判定とは別に出ます。3連単が100倍以上で決まる確率で、過去30日の実際の結果に合わせて調整済みです。</span></div>
+  <div class="tip"><b class="t">ポイント</b><span>「万舟になる確率」は、3連単が100倍以上で決まる確率で、過去30日の実際の結果に合わせて調整済みです。</span></div>
 </section>
 
 <style>
@@ -347,7 +347,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
   </div>
   <div class="tip warn"><b class="t">大事な注意</b><span>予想は過去のデータからの<b>推定</b>で、当たりを保証するものではありません。回収率は<b>100%未満</b>のことがほとんどです（上の検証でも74〜77%）。舟券を買えるのは<b>20歳以上</b>です。余裕のある金額で楽しんでください。</span></div>
   <div class="tip warn"><b class="t">正直な話</b><span>券種タブの買い方は、どれも長い目で見た回収率が100%に届いていません（検証で76〜85%）。万舟フォーメーションは、最初の確認（的中46回）では万舟率20%以上のレースで回収率97〜105%でしたが、9,912レース（的中283回）に増やして確かめ直すと約71%でした。20%未満のレースでは62〜73%でした。推定払戻は実際より1〜2割高めに出ていました。</span></div>
-  <div class="tip"><b class="t">「買」の印</b><span>「出走」のレースボタンの右上の緑の「買」は、2連複・3連複などで当てにいくのに向くレースの印です（検証で的中66%・もうけ42%・回収率86%）。</span></div>
+  <div class="tip"><b class="t">「当」の印</b><span>「出走」のレースボタンの右上の緑の「当」（前は「買」）は、2連複・3連複などで当てにいくのに向くレースの印です（検証で的中66%・もうけ42%・回収率86%）。紫の「回」（回収ねらい）とは別の基準なので、「当」が付いていても回収ねらいは「見送り」になることがあります。</span></div>
 </section>
 
 
@@ -414,9 +414,9 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
   <p class="lead">当日情報を1つでも入れると、「予想」の「くわしく」に朝の予想と当日の予想が並びます。</p>
   <div class="cmpt" aria-label="予想の比較表のイラスト">
     <div></div><div><b>アプリの予想</b><small>朝のデータだけ</small></div><div class="dy"><b>当日の予想</b><small>当日情報を入れた後</small></div>
-    <div style="background:#c9f0d6">堅い</div>
-    <div><span><span class="pill" style="background:#c9f0d6;font-size:12px">堅い</span></span><small>本命の1着率</small><b class="n">76%</b><small>本命の買い目</small><b>1-3-2</b></div>
-    <div class="dy"><span><span class="pill" style="background:#e9eef1;font-size:12px">標準</span></span><small>本命の1着率</small><b class="n">58% <span style="font-size:12px;color:var(--l3)">▼18</span></b><small>本命の買い目</small><b>1-3-4</b></div>
+    <div style="background:#c9f0d6">本命</div>
+    <div><span><span class="pill" style="background:#c9f0d6;font-size:12px">本命が抜けている</span></span><small>本命の1着率</small><b class="n">76%</b><small>本命の買い目</small><b>1-3-2</b></div>
+    <div class="dy"><span><span class="pill" style="background:#e9eef1;font-size:12px">本命が中心</span></span><small>本命の1着率</small><b class="n">58% <span style="font-size:12px;color:var(--l3)">▼18</span></b><small>本命の買い目</small><b>1-3-4</b></div>
     <div style="background:#ffd9dc">万舟</div>
     <div><small>万舟になる確率</small><b class="n">14%</b><small>穴の買い目</small><b>3-5-1</b></div>
     <div class="dy"><small>万舟になる確率</small><b class="n">24% <span style="font-size:12px;color:var(--l6)">▲10</span></b><small>穴の買い目</small><b>3-1-4</b></div>
@@ -467,7 +467,7 @@ main{max-width:860px;margin:0 auto;padding:0 16px 64px;display:flex;flex-directi
     <li><span class="num c1">1</span><div><b>券種ごとの成績</b><span>おすすめ点数を100円ずつ買っていたら。予想の的中と実際の的中を並べて表示</span></div></li>
     <li><span class="num c1">★</span><div><b>本番の記録</b><span>毎朝の自動更新で、その日のレースでアプリが出していた買い目（万舟タブの2つの作戦、目標は初期値）を保存し、公式の結果で自動判定。あとから計算し直さないので、いちばん実力に近い数字です（2026/12/19から）</span></div></li>
     <li><span class="num c2">2</span><div><b>万舟だけ狙うの成績</b><span>的中重視・万舟重視それぞれの<b>的中率</b>と<b>万舟を当てた回数</b>を大きく、回収率を小さく表示。「見送り」のレースは買わない計算。公式の払戻で自動判定するので手入力は不要。その下に万舟フォーメーションと、実オッズで「買い」にした目の記録（この端末）</span></div></li>
-    <li><span class="num c3">3</span><div><b>最近のレースと「買」の印</b><span>前日の結果と、「買」の印の当たり具合</span></div></li>
+    <li><span class="num c3">3</span><div><b>最近のレースと「当」の印</b><span>前日の結果と、「当」の印の当たり具合</span></div></li>
     <li><span class="num c4">4</span><div><b>アプリが学んだこと・最終更新</b><span>週1回の自動調整で計算式を入れ替えたか、その理由。番組表・結果・計算式の更新日時</span></div></li>
   </ol>
   <div class="tip"><b class="t">アプリが自分で学ぶしくみ</b><span>毎週1回、手がかりの候補（同じ支部が内側・同期の並び・級別・そのコースの2連対率・前節の成績・ボートの2連率・年齢・体重・風・波、12/19 から 自前の展開データ（そのコースでの1着率）・STの安定度・F持ち・今節の成績・最近の調子・優勝戦/準優勝戦/進入固定/ナイターの1号艇）を<b>1つずつ</b>式に足して試します。時期をずらした<b>4つの期間のどれでも</b>はっきり良くなったものだけ採用し（最大7つ）、効かなくなったら外します。今の式より悪くなる入れ替えはしません。「点検」は、予想した当たる確率と実際の的中率のずれを、毎朝の買い目の記録で確かめた結果です（数日の好調・不調にふり回されないよう、記録が28日分たまるまでは補正しません）。場の荒れやすさは、場ごとの1コース1着率として最初から式に入っているので、候補には入れていません。</span></div>

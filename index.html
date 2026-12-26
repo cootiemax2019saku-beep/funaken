@@ -584,7 +584,7 @@ var DKEY2='funaken-day-v1',DAYS={};try{DAYS=JSON.parse(localStorage.getItem(DKEY
 function hasDay(){var d=S.day;return!!(d.wind||d.ws!=null||d.wave!=null||d.crs.some(function(c,i){return c!=i+1})||d.xst.some(function(x){return x!=null})||S.boats.some(function(b){return b.ex!=null})||!!(d.cho&&d.cho.n&&d.cho.n.some(function(x){return x&&x[1]>0})))}
 function crsOk(){return S.day.crs.slice().sort().join('')=='123456'}
 function preds(){var in1=S.in1||55;
-  var A=predict(S.boats.map(function(b){return{w:b.w,l:b.l,m:b.m,st:b.st,ex:null}}),in1);
+  var A=predict(S.boats.map(function(b){return{w:b.w,l:b.l,m:b.m,st:b.st,ex:null,x:b.x}}),in1);
   return{A:A,D:hasDay()?predict(S.boats,in1,S.day):null}}
 /* 基本の買い方を「本命1点＋穴1点＝200円」に変更（以前の保存内容は一度だけ置き換える） */
 if(S.v!==2){S.budget=200;S.ratio=50;S.n={tri:[1,1],trio:[1,1],ex:[1,1],quin:[1,1]};S.v=2;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -1096,7 +1096,7 @@ function planCard(P0,mode,target,hf,od){
 }
 /* 荒れ要素: 数字は 11/10〜12/17 の公式結果 5,705レースでの実際の万舟率（該当したレース／しなかったレース） */
 var ARE=[
-  ['本命の1着率が45%未満（荒れそう）',function(x){return x.fp<.45},19.3,15.7],
+  ['本命の1着率が45%未満（1着が割れている）',function(x){return x.fp<.45},19.3,15.7],
   ['1号艇の勝率が5.0未満',function(x){return x.b[0].w!=null&&x.b[0].w<5},18.7,15.5],
   ['1号艇の平均STが0.18以上（遅め）',function(x){return x.b[0].st!=null&&x.b[0].st>=.18},18.4,16.0],
   ['1号艇のモーター2連率が30%未満',function(x){return x.b[0].m!=null&&x.b[0].m<30},17.3,16.2],
@@ -1154,6 +1154,13 @@ function predPart(PR,useDay,R,fav,RS,pt){
 /* ---------- 予想タブ（上から 渾身の勝負 → 予想の理由 → もっと広く買うなら → ほかの買い方） ---------- */
 var KB=[100,200,300,500,1000],WIDE={trio4:['trio',4],trio6:['trio',6],tri6:['tri',6],tri10:['tri',10]};
 function stars(n){return'★★★★★'.slice(0,n)+'<span class="st0">'+'★★★★★'.slice(n)+'</span>'}
+/* 一覧の印と予想の見出しは同じ raceGrade を使う。1着の抜け具合は言葉で分けて伝える（混ぜると一覧と食い違って見える） */
+function chPill(c){return c=='堅い'?' solid':c=='荒れそう'?' rough':''}
+function chAdvice(G,fp,fav){
+  return(fp>=.6?(fav+1)+'号艇が抜けています。':fp>=.45?(fav+1)+'号艇が中心です。':'1着は割れていて、抜けた艇はいません。')+
+    (G.star>=4?'3着までに入る艇はしぼりやすく、3連複向きです。':G.star<=2?'3着までに入る艇はしぼりにくいレースです。':'')+
+    (G.ch=='堅い'?'万舟は出にくいレースです。':G.ch=='荒れそう'?'万舟が出やすいので「万舟だけ狙う」も見てください。':'');
+}
 function chCls(c){return c=='堅い'?'k':c=='荒れそう'?'a':'f'}
 function whyBullets(R,fav,G,man){
   var M=R.M,b=S.boats,r=[],fb=b[fav]||{},c1=M.crs?M.crs[fav]:fav,x=fb.x||{};
@@ -1184,7 +1191,7 @@ function drawRoi(RS){
   var B=roiBuys(a),ord=RS&&RS.ord.length==3?RS.ord:null,L=B.length?B:a,pb=0;
   /* どれか当たる確率は、券種をまたいで重なるので足さずに出さない。1点ごとの確率を表で見せる */
   var ref=!ROI.rule.ok,h='<div class="group roigrp"><div class="g-head"><h3>回収ねらい</h3><span class="pill '+(B.length?'buy':'skip')+'">'+(B.length?(ref?'参考':'買い'):'見送り')+'</span></div>';
-  h+='<div class="psum">'+(B.length?'<b>'+B.length+'点・合計'+yen(B.length*100)+'</b>（1点100円ずつ）':'期待値が'+ROI.rule.th+'以上の目がないので、<b>このレースは買いません</b>。')+'</div>';
+  h+='<div class="psum">'+(B.length?'<b>'+B.length+'点・合計'+yen(B.length*100)+'</b>（1点100円ずつ）':'期待値が'+ROI.rule.th+'以上の目がないので、<b>回収ねらいでは買いません</b>。当てるための買い目は下の「渾身の勝負」です。')+'</div>';
   if(L.length)h+='<table><thead><tr><th>'+(B.length?'買い目':'いちばん近い目（参考）')+'</th><th>来る確率</th><th>推定払戻</th><th>期待値</th></tr></thead><tbody>'+L.map(function(c){
     return'<tr'+(ord&&roiHit(c[0],c[1],ord)?' class="hit"':'')+'><td><small>'+RTN[c[0]]+'</small> '+combo(roiKey(c[0],c[1]),c[0]=='ex'?'-':'=')+(B.length?'<br><small class="muted">'+(Math.ceil(10/c[2])/10).toFixed(1)+'倍未満なら見送り</small>':'')+'</td><td>'+pct(c[2])+'</td><td>'+yen(r10(c[3]*100))+'</td><td>'+c[4].toFixed(2)+'</td></tr>'}).join('')+'</tbody></table>';
   h+='<div class="hit-lv zno">期待値＝来る確率×推定払戻。1を超えるほど、払戻の割に来やすい目です。'+roiBt()+'<b>まだ本番では確かめ切れておらず、100%超を保証するものではありません。</b>当たりは少なく（買ったレースの約8回に1回）、外れが続くこともあります。朝の情報だけの計算で、展示や風は入りません。「○倍未満なら見送り」は、締切前の実際のオッズと見くらべる計算上の目安で、効果は未検証です。</div></div>';
@@ -1328,12 +1335,12 @@ function whyList(){
 }
 function drawCmp(PR,useDay){
   var has=!!PR.D;$('cmpBox').hidden=!has;$('cmpBox').style.display=has?'flex':'none';$('cmpHint').hidden=has;if(!has)return;
-  var a=sumPred(PR.A),d=sumPred(PR.D),sep=TYPES[S.type].sep,CN=['堅い','標準','荒れそう'],CC=['solid','','rough'];
+  var a=sumPred(PR.A),d=sumPred(PR.D),sep=TYPES[S.type].sep,CN=['本命が抜けている','本命が中心','1着は割れている'],CC=['solid','','rough'];
   function dl(x,y){var v=Math.round((y-x)*100);return v?'<em class="'+(v>0?'plus':'minus')+'">'+(v>0?'▲':'▼')+Math.abs(v)+'</em>':''}
   function c1(s,o){return'<span class="pl '+CC[s.cat]+'">'+CN[s.cat]+'</span><div><small>本命（'+(s.fav+1)+'号艇）の1着率</small><span class="big">'+pct(s.fp)+(o?dl(o.fp,s.fp):'')+'</span></div><div><small>本命の買い目</small>'+comboH(s.hon,sep)+'</div>'}
   function c2(s,o){return'<div><small>万舟になる確率</small><span class="big">'+pct(s.man)+(o?dl(o.man,s.man):'')+'</span></div><div><small>穴の買い目</small>'+comboH(s.ana,sep)+'</div>'}
   $('cmpGrid').innerHTML='<div class="ch"></div><div class="ch"><b>アプリの予想</b><small>朝のデータだけ</small></div><div class="ch dy"><b>当日の予想</b><small>当日情報を入れた後</small></div>'+
-    '<div class="rs">堅い</div><div>'+c1(a)+'</div><div class="dy">'+c1(d,a)+'</div>'+
+    '<div class="rs">本命</div><div>'+c1(a)+'</div><div class="dy">'+c1(d,a)+'</div>'+
     '<div class="rr">万舟</div><div>'+c2(a)+'</div><div class="dy">'+c2(d,a)+'</div>';
   var w=whyList();$('cmpWhy').innerHTML='<b>当日情報で入れた内容</b><ul>'+w.map(function(t){return'<li>'+esc(t)+'</li>'}).join('')+'</ul>'+(crsOk()?'':'<b style="color:var(--rough)">進入コースが重なっています。出走表タブで直してください。</b>');
   document.querySelectorAll('#useSeg button').forEach(function(b){b.setAttribute('aria-pressed',(b.dataset.use=='day')==useDay)});
@@ -1347,9 +1354,8 @@ function render(){
   var fav=0;p.forEach(function(x,i){if(x>p[fav])fav=i});
   var man=manshuProb(C.tri);
   var pill=$('pill'),adv=$('advice');
-  if(p[fav]>=.6){pill.textContent='堅い';pill.className='pill solid';adv.textContent=(fav+1)+'号艇が抜けています。2連複・3連複で当てにいくのに向くレースです。'}
-  else if(p[fav]>=.45){pill.textContent='標準';pill.className='pill';adv.textContent=(fav+1)+'号艇が中心ですが、2着3着は割れそうです。'}
-  else{pill.textContent='荒れそう';pill.className='pill rough';adv.textContent='抜けた艇がいません。堅く買うには向かないレースです。万舟タブも見てください。'}
+  var G=raceGrade(C,man),GA=useDay?raceGrade(PR.A.C,manshuProb(PR.A.C.tri)):G;
+  pill.textContent=G.ch;pill.className='pill'+chPill(G.ch);adv.textContent=chAdvice(G,p[fav],fav)+(GA.ch!=G.ch?'（朝の予想では「'+GA.ch+'」。当日情報を入れて変わりました）':'');
   $('reasons').innerHTML=reasons(M).map(function(t){return'<li>'+t+'</li>'}).join('');
   $('mFav').textContent=pct(p[fav]);$('mFavBar').style.width=(p[fav]*100)+'%';
   $('mMan').textContent=pct(man);$('mManBar').style.width=(man*100)+'%';
@@ -1421,7 +1427,7 @@ function loadRaces(){
       RACES=null;drawPick();return;
     }
     fetch(urls[i],{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-      if(!d||!d.days||!d.days.length)throw 0;RACES=d;try{localStorage.setItem(DKEY,JSON.stringify(d))}catch(e){}drawPick();
+      if(!d||!d.days||!d.days.length)throw 0;RACES=d;try{localStorage.setItem(DKEY,JSON.stringify(d))}catch(e){}syncPick();drawPick();
     }).catch(function(){next(i+1)});
   })(0);
 }
@@ -1449,9 +1455,9 @@ function drawPick(note){
   var isToday=day.date==t.ymd,RR={};rankRows().forEach(function(x){RR[x.jcd+'-'+x.no]=x});
   $('raceChips').innerHTML=ven.races.map(function(r){
     var sel=S.pick&&S.pick.date==day.date&&S.pick.jcd==ven.jcd&&S.pick.no==r.no,past=isToday&&r.close&&r.close<t.hm,x=RR[ven.jcd+'-'+r.no];
-    return'<button type="button" class="rchip'+(past?' past':'')+'" data-no="'+r.no+'" aria-pressed="'+!!sel+'">'+(x&&x.sig[2]==0?'<i class="sigb" title="信号：買い">買</i>':'')+(roiBuys(roiOf(day.date,ven.jcd,r.no)).length?'<i class="sigr" title="回収ねらい向き">回</i>':'')+'<b>'+r.no+'R</b><small>'+esc(r.close||'')+'</small>'+(x?'<small class="stars">'+stars(x.G.star)+'</small><small class="chl ch'+chCls(x.G.ch)+'">'+x.G.ch+' '+Math.round(x.G.f4p*100)+'%</small>':'')+'</button>'}).join('');
+    return'<button type="button" class="rchip'+(past?' past':'')+'" data-no="'+r.no+'" aria-pressed="'+!!sel+'">'+(x&&x.sig[2]==0?'<i class="sigb" title="当てにいくのに向くレース">当</i>':'')+(roiBuys(roiOf(day.date,ven.jcd,r.no)).length?'<i class="sigr" title="回収ねらい向き">回</i>':'')+'<b>'+r.no+'R</b><small>'+esc(r.close||'')+'</small>'+(x?'<small class="stars">'+stars(x.G.star)+'</small><small class="chl ch'+chCls(x.G.ch)+'">'+x.G.ch+' '+Math.round(x.G.f4p*100)+'%</small>':'')+'</button>'}).join('');
   drawPickList(day,isToday,t);
-  $('pickMsg').textContent='レースを押すと予想が出ます。★は自信度（5段階）、「堅い・ふつう・荒れそう」はレースの性格、%は本線（3連複4点）の当たる確率です。紫の「回」は回収ねらいで「買い」のレースです。'+(isToday?'薄い色は締切を過ぎたレースです。':'');
+  $('pickMsg').textContent='レースを押すと予想が出ます。★は自信度（5段階）、「堅い・ふつう・荒れそう」はレースの性格、%は本線（3連複4点）の当たる確率です。緑の「当」は当てにいくのに向くレース（回収率は100%未満）、紫の「回」は回収ねらいで買うレースです。2つは別の基準です。'+(isToday?'薄い色は締切を過ぎたレースです。':'');
 }
 /* 並べ替え（万舟率の高い順・堅い順）: その日の全レース場から並べる。締切を過ぎたレースは外す */
 function drawPickList(day,isToday,t){
@@ -1463,6 +1469,14 @@ function drawPickList(day,isToday,t){
   var rows=rankRows().filter(function(r){return!(isToday&&r.close&&r.close<t.hm)&&(mode!='roi'||ev(r)>0)}).sort(srt).slice(0,mode=='time'||mode=='roi'?40:20);
   $('pickList').innerHTML=rows.length?rows.map(function(r,i){
     return'<button type="button" class="ritem" data-jcd="'+r.jcd+'" data-no="'+r.no+'"><span class="rk">'+(i+1)+'</span><span class="nm"><b>'+esc(r.venue)+' '+r.no+'R'+(roiBuys(roiOf(day.date,r.jcd,r.no)).length?' <i class="sigr">回</i>':'')+'</b><small>'+esc(r.close?'締切 '+r.close:'')+'　<span class="stars">'+stars(r.G.star)+'</span>　'+r.G.ch+'</small></span><span class="val">'+(mode=='man'?'<b class="'+(r.man>=MAN_TH?'orange':'')+'">'+pct(r.man)+'</b><small>万舟率</small>':mode=='roi'?'<b>'+ev(r).toFixed(2)+'</b><small>期待値（最高）</small>':'<b>'+pct(r.G.f4p)+'</b><small>本線の確率</small>')+'</span></button>'}).join(''):'<div class="empty" style="border-top:0">'+(mode=='roi'?'回収ねらいで「買い」のレースは、いまありません。':'締切前のレースがありません。')+'</div>';
+}
+/* 番組表が更新されたら、開いているレースの艇データも新しくする（一覧と予想で数字がずれないように）。手で直したレースはそのまま */
+function syncPick(){
+  var k=S.pick;if(!k||S.edited)return;
+  RACES.days.forEach(function(d){if(d.date!=k.date)return;d.venues.forEach(function(v){if(v.jcd!=k.jcd)return;v.races.forEach(function(r){
+    if(r.no!=k.no||!r.boats||r.boats.length!=6)return;
+    r.boats.forEach(function(b,i){var o=S.boats[i];o.name=b.name;o.reg=b.reg||null;o.cls=b.cls||'';o.w=b.w;o.l=b.l;o.m=b.m;o.st=b.st==null?null:b.st;o.x=b.x||null});
+    k.close=r.close;fillInputs();save();render()})})});
 }
 function pickRace(no){
   var day=RACES.days[PK.day],ven=day.venues.filter(function(v){return v.jcd==PK.jcd})[0];if(!ven)return;
@@ -1629,10 +1643,10 @@ function drawStats(){
     [['万舟率20%以上',function(e){return e.man>=MAN_TH}],['20%未満',function(e){return e.man<MAN_TH}]].map(function(g){var a=E.filter(function(e){return g[1](e)&&e.fn&&e.p3>0});
       return'<tr><td>'+g[0]+'</td><td>'+a.length+'</td><td>'+(a.length?pct(sum(a,function(e){return e.fpa})/a.length):'－')+'</td><td>'+sum(a,function(e){return e.fhit})+'回</td><td>'+roi(sum(a,function(e){return e.fret}),sum(a,function(e){return e.fn*100}))+'</td></tr>'}).join('')+
     '</tbody></table></div><p class="muted" style="margin:0">予想タブの「万舟」に出るフォーメーション（100倍以上の目だけ・1点100円）を、全レースで買ったとしての計算です。「予想」はどれか当たる確率の平均。的中が少ないので、回数も見てください。</p>'+valStats();
-  html+='<p class="st-h">「買」の印の当たり具合（300円ずつ買った場合）</p><div class="st-tbl fit"><table><thead><tr><th>印</th><th>レース</th><th>予想</th><th>的中</th><th>もうけ</th><th>回収率</th></tr></thead><tbody>'+
-    [['買',0],['なし',1]].map(function(g){var a=E.filter(function(e){return(g[1]==0?e.zs==0:e.zs>0)&&e.zok});if(!a.length)return'<tr><td>'+g[0]+'</td><td>0</td><td>－</td><td>－</td><td>－</td><td>－</td></tr>';
+  html+='<p class="st-h">「当」の印の当たり具合（300円ずつ買った場合）</p><div class="st-tbl fit"><table><thead><tr><th>印</th><th>レース</th><th>予想</th><th>的中</th><th>もうけ</th><th>回収率</th></tr></thead><tbody>'+
+    [['当',0],['なし',1]].map(function(g){var a=E.filter(function(e){return(g[1]==0?e.zs==0:e.zs>0)&&e.zok});if(!a.length)return'<tr><td>'+g[0]+'</td><td>0</td><td>－</td><td>－</td><td>－</td><td>－</td></tr>';
       return'<tr><td>'+g[0]+'</td><td>'+a.length+'</td><td>'+pct(sum(a,function(e){return e.zpa})/a.length)+'</td><td>'+rate(sum(a,function(e){return e.zhit}),a.length)+'</td><td>'+rate(sum(a,function(e){return e.zret>e.zcost}),a.length)+'</td><td>'+roi(sum(a,function(e){return e.zret}),sum(a,function(e){return e.zcost}))+'</td></tr>'}).join('')+
-    '</tbody></table></div><p class="muted" style="margin:0">「出走」のレースボタンの「買」の印。「もうけ」は払戻が300円を上回った割合です。</p>';
+    '</tbody></table></div><p class="muted" style="margin:0">「出走」のレースボタンの緑の「当」の印（前は「買」と出していました）。「もうけ」は払戻が300円を上回った割合です。</p>';
   var last=dates[dates.length-1],R=E.filter(function(e){return e.d==last}).sort(function(a,b){return(b.cl||'').localeCompare(a.cl||'')}).slice(0,10);
   html+='<p class="st-h">最近のレース（'+md(last)+'）</p><div class="st-tbl fit"><table><thead><tr><th>レース</th><th>結果</th><th>払戻</th><th>万舟率</th><th>2連複</th></tr></thead><tbody>'+
     R.map(function(e){var v=VENUES[e.jcd-1];return'<tr><td>'+esc(v?v[0]:e.jcd)+' '+e.no+'R</td><td>'+esc(e.t3)+'</td><td'+(e.p3>=10000?' class="bad"':'')+'>'+(e.p3?yen(e.p3):'－')+'</td><td>'+pct(e.man)+'</td><td>'+(e.tp.quin.hit?'<span class="good">的中</span>':'ハズレ')+'</td></tr>'}).join('')+
