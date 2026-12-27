@@ -45,7 +45,9 @@ for (const day of races.days || []) {
       { t: R.C.tri.slice(0, 10).map(c => [c.k.map(x => x + 1).join(''), +c.p.toFixed(4)]), f: R.C.trio.slice(0, 6).map(c => [c.k.map(x => x + 1).join(''), +c.p.toFixed(4)]) },
       ctx.raceGrade(R.C, ctx.manshuProb(R.C.tri)).star,
       // [9] 回収ねらい: [[券種, 目, 確率, 推定払戻(倍), 期待値, 買い1/参考0]...]（計算できなかったときは null）、[10] 払戻 [3連複, 2連単, 2連複]
-      roiT.fixed === today && ((roiT.days || {})[today] || {})[v.jcd + '-' + r.no] || null, null]);
+      roiT.fixed === today && ((roiT.days || {})[today] || {})[v.jcd + '-' + r.no] || null, null,
+      // [11] 万舟カード（推定100倍以上を確率の高い順に5点）: [万舟向き(万舟率20%以上)1/0, 確率の合計, 目]
+      (L => [ctx.manshuProb(R.C.tri) >= .2 ? 1 : 0, +L.reduce((s, c) => s + c.p, 0).toFixed(4), L.map(c => c.k.map(x => x + 1).join(''))])(ctx.manPick(R.C.tri, null))]);
     added++;
   }
   if (added) writeJSON(f, rec);
@@ -72,30 +74,47 @@ for (const fn of files.slice(-4)) {
 const VDAYS = 180;
 try {
   const hidx = readJSON(path.join(DATA, 'history', 'index.json'), { dates: [] });
-  const ds = (hidx.dates || []).filter(d => d < today).slice(-VDAYS), V = {};
+  const dsAll = (hidx.dates || []).filter(d => d < today), ds = dsAll.slice(-VDAYS), half = new Set(ds);
+  const old = readJSON(path.join(DATA, 'venues.json'), null), fitted = prm && prm.fitted;
+  // 全期間は重い（約1分）ので、結果の最終日か計算式が変わったときだけ作り直す
+  const needFull = !(old && old.full && old.full.to === dsAll[dsAll.length - 1] && old.full.fitted === fitted);
   const blank = () => ({ n: 0, n3: 0, f4h: 0, f4r: 0, f4p: 0, t6h: 0, t6r: 0, k3h: 0, k3r: 0 });
-  const all = blank();
-  for (const d of ds) {
+  const mk = () => ({ V: {}, all: blank() }), H = mk(), A = mk();
+  // 万舟パターン（予想は使わない。公式の結果だけ）: [レース, 万舟, 1着艇x6, 1号艇の着順の型x5, 依頼の型x3, 並び{}]
+  const mb = () => ({ n: 0, m: 0, f: [0, 0, 0, 0, 0, 0], t: [0, 0, 0, 0, 0], u: [0, 0, 0], o: {} });
+  const mp = () => ({ V: {}, all: mb() }), MH = mp(), MA = mp();
+  for (const d of dsAll) {
+    const inH = half.has(d);
     const h = readJSON(path.join(DATA, 'history', d + '.json'), null); if (!h) continue;
     for (const r of h.r) {
-      const z = r[4]; if (!z || !z.t3 || !(z.p3 > 0) || !r[3] || r[3].length !== 6) continue;
+      const z = r[4]; if (!z || !z.t3 || !(z.p3 > 0)) continue;
+      const key = z.t3.replace(/-/g, '');
+      if (key.length === 3) for (const S of inH ? [MA, MH] : [MA]) for (const o of [S.V[r[0]] = S.V[r[0]] || mb(), S.all]) {
+        o.n++; if (z.p3 < 10000) continue;
+        o.m++; o.f[+key[0] - 1]++; o.t[ctx.manType(key)]++; const u = ctx.manTypeU(key); if (u < 3) o.u[u]++; o.o[key] = (o.o[key] || 0) + 1;
+      }
+      if (!r[3] || r[3].length !== 6 || !(inH || needFull)) continue;
       const R = ctx.predict(r[3].map(b => ({ w: b[0], l: b[1], m: b[2], st: b[3], ex: null })), in1(r[0]), null);
-      const key = z.t3.replace(/-/g, ''), fk = key.split('').sort().join(''), ks = c => c.k.map(x => x + 1).join('');
+      const fk = key.split('').sort().join(''), ks = c => c.k.map(x => x + 1).join('');
       const t6 = R.C.tri.slice(0, 6).some(c => ks(c) === key), k3 = R.C.tri.slice(0, 3).some(c => ks(c) === key);
       const f4L = R.C.trio.slice(0, 4), f4 = f4L.some(c => ks(c).split('').sort().join('') === fk);
-      for (const o of [V[r[0]] = V[r[0]] || blank(), all]) {
+      for (const S of (inH ? [H] : []).concat(needFull ? [A] : [])) for (const o of [S.V[r[0]] = S.V[r[0]] || blank(), S.all]) {
         o.n++; if (t6) { o.t6h++; o.t6r += z.p3; } if (k3) { o.k3h++; o.k3r += z.p3; }
         if (z.pf3 > 0) { o.n3++; o.f4p += f4L.reduce((s, c) => s + c.p, 0); if (f4) { o.f4h++; o.f4r += z.pf3; } }
       }
     }
   }
   const pack = o => [o.n, o.n3, o.f4h, Math.round(o.f4r), +o.f4p.toFixed(1), o.t6h, Math.round(o.t6r), o.k3h, Math.round(o.k3r)];
-  const out = { from: ds[0], to: ds[ds.length - 1], days: ds.length, fitted: prm && prm.fitted,
-    cols: ['レース', '3連複の払戻ありレース', '3連複4点的中', '同払戻計', '同予想計', '3連単6点的中', '同払戻計', '渾身3点的中', '同払戻計'],
-    all: pack(all), v: {} };
-  for (const j of Object.keys(V)) out.v[j] = pack(V[j]);
+  const fin = (S, days) => { const x = { from: days[0], to: days[days.length - 1], days: days.length, fitted, all: pack(S.all), v: {} }; for (const j of Object.keys(S.V)) x.v[j] = pack(S.V[j]); return x; };
+  const out = fin(H, ds);
+  out.cols = ['レース', '3連複の払戻ありレース', '3連複4点的中', '同払戻計', '同予想計', '3連単6点的中', '同払戻計', '渾身3点的中', '同払戻計'];
+  out.full = needFull ? fin(A, dsAll) : old.full;
   writeJSON(path.join(DATA, 'venues.json'), out);
-  console.log('場ごとの成績:', ds.length, '日', all.n, 'レース');
+  console.log('場ごとの成績:', ds.length, '日', H.all.n, 'レース / 全期間', out.full.days, '日', needFull ? '（作り直し）' : '（前回のまま）');
+  const mpk = o => [o.n, o.m, o.f, o.t, o.u, Object.keys(o.o).sort((a, b) => o.o[b] - o.o[a] || (a < b ? -1 : 1)).slice(0, 3).map(k => [k, o.o[k]])];
+  const mfin = (S, days) => { const x = { from: days[0], to: days[days.length - 1], days: days.length, a: mpk(S.all), v: {} }; for (const j of Object.keys(S.V)) x.v[j] = mpk(S.V[j]); return x; };
+  writeJSON(path.join(DATA, 'manpat.json'), { cols: ['レース', '万舟', '1着の艇x6', '1号艇の着順の型x5', '依頼の型x3', '多い並び[目,回数]'], all: mfin(MA, dsAll), h: mfin(MH, ds) });
+  console.log('万舟パターン:', MA.all.n, 'レース 万舟', MA.all.m);
 } catch (e) { console.log('場ごとの成績: 失敗', e.message); }
 
 writeJSON(path.join(DIR, 'index.json'), { dates: fs.readdirSync(DIR).filter(x => /^\d{8}\.json$/.test(x)).map(x => x.slice(0, 8)).sort() });
