@@ -103,6 +103,7 @@ input,select,textarea{font-size:16px!important}
 .kseg button[aria-pressed="true"]{background:#c58a00;border-color:#c58a00;color:#fff}.wseg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .moreseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.moreseg button{height:44px;font-size:13px}.moreseg button[aria-pressed="true"]{background:#e8750a;border-color:#e8750a;color:#fff}.moreseg button[data-more="ex2"][aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .ptabs2{grid-template-columns:repeat(2,minmax(0,1fr))}.pmet b.sm{font-size:18px;line-height:1.35;white-space:nowrap}.moreseg.two{grid-template-columns:repeat(2,minmax(0,1fr))}.daybtn{width:100%}#otherBox>.more-in{padding:0 8px 10px}#otherBox>summary,#stOther>summary{font-size:15px}.tag.ty{background:#5b6b8c}.mline{padding:8px 12px;font-size:13px;border-top:1px solid var(--line);line-height:1.6}.mline b{font-size:15px}.mtbl table{min-width:640px}.mtbl td small{display:block;font-size:10px;color:var(--muted);font-family:var(--f-body)}.rkn{display:inline-block;min-width:1.6em;color:var(--muted);font-family:var(--f-num)}.tag.man{background:#e8750a}.tag.tg{background:#8a969c}
+.ogrp{border-left:5px solid #6a4fb3}.ogrp .pmet b{font-size:18px;line-height:1.35;white-space:nowrap}.own-row{display:grid;grid-template-columns:2.6em repeat(6,minmax(0,1fr));gap:5px;align-items:center;padding:4px 12px}.own-row>span{font-size:13px;font-weight:700}.own-row button{height:40px;border-radius:8px;border:2px solid #13222c;font-family:var(--f-num);font-size:19px;font-weight:700;cursor:pointer;opacity:.25}.own-row button[aria-pressed="true"]{opacity:1}.own-eq{padding:2px 12px 2px calc(12px + 2.6em + 5px)}.own-eq button,.own-in button{height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:inherit;font-size:13px;cursor:pointer}.own-eq button[aria-pressed="true"]{background:#6a4fb3;border-color:#6a4fb3;color:#fff}.own-in{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap}.own-in input{flex:1 1 120px;min-width:0;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;font-family:var(--f-num);background:var(--surface);color:inherit}#ownBox>summary{font-size:15px}#ownBox>.more-in{padding:0 8px 10px}
 .sigr{font-style:normal;font-size:10px;font-weight:900;color:#fff;background:#7a3fc0;border-radius:4px;padding:0 3px;line-height:1.5}.rchip .sigr{position:absolute;top:3px;left:3px}.roigrp{border-left:5px solid #7a3fc0}.roigrp .pill{font-size:15px;padding:2px 14px}.roigrp .pill.buy{background:#7a3fc0;color:#fff}.pill.skip{background:#8a969c}.roigrp table{width:100%}.roigrp th,.roigrp td{padding-left:6px;padding-right:6px}.roigrp td:first-child{white-space:normal}.roigrp .zno b{font-size:inherit}#psortSeg{display:grid;grid-template-columns:repeat(3,1fr)}#psortSeg button{white-space:nowrap}.roigrp .psum{padding:10px 12px;font-size:14px;line-height:1.7}
 .vstline{margin:-4px 0 0;font-size:13px;background:var(--soft);border-radius:8px;padding:6px 10px}.aff{color:#c58a00;font-style:normal;font-weight:900}.vchip .aff{font-size:11px;margin-left:1px}.vchip[aria-pressed="true"] .aff{color:inherit}
 .vtbl td b{display:block}.roi2{display:block;font-size:11px}.vtbl tr.all td{background:var(--soft);font-weight:700}.vtbl tr.good td:first-child{color:#c58a00;font-weight:700}.vtbl tr.bad td:first-child{color:var(--muted)}.few{display:block;font-size:10px;color:var(--muted)}
@@ -259,6 +260,7 @@ tr.hit td:first-child::after{display:block;width:max-content;margin:3px 0 0}
   <div id="kBody"></div>
   <div id="manBody"></div>
   <button class="btn daybtn" type="button" data-more="day">当日情報を入れる（風・展示・進入）</button>
+  <details class="more" id="ownBox"><summary>自分で予想する</summary><div class="more-in"><div id="ownBody"></div></div></details>
   <details class="more" id="otherBox"><summary>その他の予想</summary><div class="more-in">
   <p class="muted" style="margin:0">回収ねらい・点数をしぼる・予想の理由・点数を広げる・万舟だけ狙う・2連単／2連複・くわしい数字は、ここにまとめています。</p>
   <div id="roiBody"></div>
@@ -1244,6 +1246,46 @@ function loadMan(){getJSON('manpat.json').then(function(d){if(d&&d.all&&d.h){MAN
 function manTop(jcd){var M=MANPAT&&MANPAT.all,v=M&&M.v[jcd];if(!v||!v[1])return null;var t=0;v[3].forEach(function(x,i){if(x>v[3][t])t=i});return{t:t,p:v[3][t]/v[1],pa:M.a[3][t]/M.a[1],n:v[1]}}
 function payRange(a){var lo=Math.min.apply(null,a),hi=Math.max.apply(null,a);return yen(r10(lo))+'〜'}
 function met3(cost,pa,pays){return'<div class="pmet"><div><small>使うお金</small><b>'+yen(cost)+'</b></div><div><small>的中確率</small><b>'+pct(pa)+'</b></div><div><small>推定払戻</small><b'+(pays.length&&payRange(pays).length>7?' class="sm"':'')+'>'+(pays.length?payRange(pays):'－')+'</b></div></div>'}
+/* 自分で予想する（3連単フォーメーション）。レースごとに端末へ保存 */
+var OKEY='funaken-own-v1',OWN={};try{OWN=JSON.parse(localStorage.getItem(OKEY))||{}}catch(e){OWN={}}
+function ownKey(){return S.pick?[String(S.pick.date),resKey(S.pick)]:['_','_']}
+function ownGet(){var k=ownKey(),d=OWN[k[0]],o=d&&d[k[1]];return o&&o.g&&o.g.length==3?o:{g:[[],[],[]],e:[0,0]}}
+function ownSet(o){var k=ownKey();(OWN[k[0]]=OWN[k[0]]||{})[k[1]]=o;try{var ks=Object.keys(OWN).filter(function(x){return x!='_'}).sort();while(ks.length>30){delete OWN[ks.shift()]}localStorage.setItem(OKEY,JSON.stringify(OWN))}catch(e){}}
+function ownExpand(o){var m={},out=[],g=o.g,e=o.e;
+  g[0].forEach(function(a){g[1].forEach(function(b){g[2].forEach(function(c){if(a==b||a==c||b==c)return;
+    var L=[[a,b,c]];if(e[0]&&e[1])L=[[a,b,c],[a,c,b],[b,a,c],[b,c,a],[c,a,b],[c,b,a]];else if(e[0])L.push([b,a,c]);else if(e[1])L.push([a,c,b]);
+    L.forEach(function(k){var s=k.join('');if(!m[s]){m[s]=1;out.push(s)}})})})});return out}
+function ownText(o){var g=o.g.map(function(x){return x.slice().sort().map(function(i){return i+1}).join('')||'？'});return g[0]+(o.e[0]?'=':'-')+g[1]+(o.e[1]?'=':'-')+g[2]}
+function ownParse(t){t=String(t||'').replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/\s+/g,'').replace(/＝/g,'=').replace(/[－ー―‐−→,、]+/g,'-').replace(/全/g,'123456');
+  var m=/^([1-6]+)([-=])([1-6]+)([-=])([1-6]+)$/.exec(t);if(!m)return null;
+  function u(s){var r=[];s.split('').forEach(function(c){var i=+c-1;if(r.indexOf(i)<0)r.push(i)});return r}
+  return{g:[u(m[1]),u(m[3]),u(m[5])],e:[m[2]=='='?1:0,m[4]=='='?1:0]}}
+var OWN_MSG='';
+function drawOwn(C,ord,od){var o=ownGet(),ks=ownExpand(o),bm={};C.tri.forEach(function(c){bm[c.k.join('')]=c});
+  var L=ks.map(function(s){return bm[s]}).filter(Boolean).sort(function(a,b){return b.p-a.p}),pa=0,cost=L.length*100,hf=ord?hitFor('tri',ord):null;
+  var pays=L.map(function(c){return mPay(c,od)*100});L.forEach(function(c){pa+=c.p});
+  var any=o.g[0].length||o.g[1].length||o.g[2].length,tg=0;pays.forEach(function(y){if(y<=cost)tg++});
+  function row(c,i){var y=pays[i];return'<tr'+(hf&&hf(c.k)?' class="hit"':'')+'><td>'+combo(c.k,'-')+'</td><td>'+yen(r10(y))+(y>=10000?' <span class="tag man">万舟</span>':'')+(y<=cost?' <span class="tag tg">トリガミ</span>':'')+'</td></tr>'}
+  var th='<table><thead><tr><th>買い目（3連単）</th><th>推定払戻</th></tr></thead><tbody>',N=12;
+  var h='<div class="group ogrp"><div class="g-head"><h3>自分で予想する（3連単）</h3>'+(L.length?'<span class="tag ty">'+L.length+'点</span>':'')+'</div>'+
+    ['1着','2着','3着'].map(function(nm,r){return'<div class="own-row"><span>'+nm+'</span>'+[0,1,2,3,4,5].map(function(i){return'<button type="button" class="l'+(i+1)+'" data-own="'+r+'-'+i+'" aria-pressed="'+(o.g[r].indexOf(i)>=0)+'" aria-label="'+nm+' '+(i+1)+'号艇">'+(i+1)+'</button>'}).join('')+'</div>'+
+      (r<2?'<div class="own-eq"><button type="button" data-owne="'+r+'" aria-pressed="'+!!o.e[r]+'">＝ '+(r?'2着と3着':'1着と2着')+'の入れ替えも買う</button></div>':'')}).join('')+
+    '<div class="own-in"><input id="ownTxt" type="text" inputmode="text" autocomplete="off" placeholder="例 4=35-1356" aria-label="買い目の書き方で入れる"><button type="button" data-ownr="1">読みこむ</button><button type="button" data-ownc="1">消す</button></div>'+
+    (OWN_MSG?'<div class="hit-lv"><b>'+OWN_MSG+'</b></div>':'')+
+    (L.length?'<div class="mline">あなたの予想 <b>'+ownText(o)+'</b>（'+L.length+'点）</div>'+met3(cost,Math.min(pa,.99),pays)+th+L.slice(0,N).map(row).join('')+'</tbody></table>'+
+      (L.length>N?'<details class="plist"><summary>残り'+(L.length-N)+'点を見る</summary>'+th+L.slice(N).map(function(c,i){return row(c,i+N)}).join('')+'</tbody></table></details>':'')+
+      (tg?'<div class="hit-lv">「トリガミ」が'+tg+'点あります。当たっても使うお金（'+yen(cost)+'）を上回らない見込みの目です。</div>':''):
+      '<div class="empty">'+(any?'1着・2着・3着のそれぞれに、1つ以上えらんでください。':'1着・2着・3着に来そうな艇を押してください。')+'</div>')+
+    '<div class="hit-lv zno"><b>書き方の意味</b>：「4=35-1356」は、1着と2着が「4と3」か「4と5」（＝はどちらが前でもよい）、3着が1・3・5・6のどれか、という意味で12点です。「-」は順番どおり。1点100円。的中確率と推定払戻は、アプリの式で出した目安です（検証はしていません）。確率の高い順に並べています。</div></div>';
+  $('ownBody').innerHTML=h;OWN_MSG='';}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-own]'),o;
+  if(b){o=ownGet();var q=b.dataset.own.split('-'),r=+q[0],i=+q[1],x=o.g[r].indexOf(i);if(x>=0)o.g[r].splice(x,1);else o.g[r].push(i);ownSet(o);render();return}
+  b=e.target.closest('[data-owne]');if(b){o=ownGet();o.e[+b.dataset.owne]=o.e[+b.dataset.owne]?0:1;ownSet(o);render();return}
+  b=e.target.closest('[data-ownr]');if(b){o=ownParse($('ownTxt').value);if(o)ownSet(o);else OWN_MSG='読めませんでした。「4=35-1356」や「1-23-2345」のように、数字を3つのかたまりで入れてください。';render();return}
+  b=e.target.closest('[data-ownc]');if(b){ownSet({g:[[],[],[]],e:[0,0]});render();return}
+});
+document.addEventListener('keydown',function(e){if(e.key=='Enter'&&e.target.id=='ownTxt'){e.preventDefault();var b=document.querySelector('[data-ownr]');if(b)b.click()}});
 function drawPred(PR,useDay,R,fav,RS){
   var C=R.C,ord=RS&&RS.ord.length==3?RS.ord:null,man=manshuProb(C.tri),G=raceGrade(C,man),od=S.day&&S.day.odds;
   /* (1) 本線: 3連複4点 */
@@ -1261,7 +1303,7 @@ function drawPred(PR,useDay,R,fav,RS){
     '<table><thead><tr><th>買い目（3連単）</th><th>推定払戻</th></tr></thead><tbody>'+
     L.map(function(c,i){var y=pays[i];return'<tr'+(hfT&&hfT(c.k)?' class="hit"':'')+'><td>'+combo(c.k,'-')+'</td><td>'+yen(r10(y))+(y>=10000?' <span class="tag man">万舟</span>':'')+'</td></tr>'}).join('')+
     '</tbody></table><div class="hit-lv zno">予算のボタンで点数が決まります（1点100円）。来る確率がいちばん高い3連単から順に出しています。</div></div>';
-  $('kBody').innerHTML=h;$('slimBody').innerHTML=slimHtml(C,ord,od);
+  $('kBody').innerHTML=h;$('slimBody').innerHTML=slimHtml(C,ord,od);drawOwn(C,ord,od);
   /* (3) 万舟: 推定100倍以上の目を確率の高い順に5点。場の型は参考として表示 */
   var MK=manPick(C.tri,od),mpa=0,mok=man>=MAN_TH,my=MK.map(function(c){return mPay(c,od)*100});MK.forEach(function(c){mpa+=c.p});
   var vj=S.pick&&S.pick.jcd||null;if(!vj)VENUES.forEach(function(v,i){if(v[0]==S.venue)vj=i+1});var mt=vj?manTop(vj):null;
