@@ -93,7 +93,7 @@ input,select,textarea{font-size:16px!important}
 .rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .rchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;height:80px;line-height:1.2;position:relative;padding:0 2px;min-width:0}
 .rchip small.man{font-weight:700;opacity:1;color:var(--muted)}.rchip small.man.hi{color:#fff;background:#e8750a;border-radius:99px;padding:0 6px;margin-top:1px}.rchip[aria-pressed="true"] small.man{color:inherit}
-.sigb{font-style:normal;font-size:10px;font-weight:900;color:#fff;background:var(--solid);border-radius:4px;padding:0 3px;line-height:1.5}.rchip .sigb{position:absolute;top:3px;right:3px}
+.sigb{font-style:normal;font-size:10px;font-weight:900;color:#fff;background:var(--solid);border-radius:4px;padding:0 3px;line-height:1.5}.rchip .sigb{position:absolute;top:3px;right:3px}.sigm{font-style:normal;font-size:10px;font-weight:900;color:#fff;background:#e8750a;border-radius:4px;padding:0 3px;line-height:1.5;white-space:nowrap}.sigm.lo{background:#fff;color:#c25e00;box-shadow:inset 0 0 0 1px #e8750a}.rchip .lsig{position:absolute;top:3px;left:3px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.rchip .lsig .sigr{position:static}
 .orange{color:#e8750a!important}
 .stars{color:#e0a100;letter-spacing:-1px;font-style:normal}.stars .st0{color:var(--line)}.rchip .stars{font-size:10px;opacity:1}.stars.big{font-size:18px}
 .rchip small.chl{font-size:10px;font-weight:700;opacity:1;border-radius:99px;padding:0 4px;white-space:nowrap}.chk{color:var(--solid)}.cha{color:#e8750a}.chf{color:var(--muted)}.rchip[aria-pressed="true"] small.chl,.rchip[aria-pressed="true"] .stars .st0{color:inherit;opacity:.8}
@@ -1569,9 +1569,9 @@ function drawPick(note){
   var isToday=day.date==t.ymd,RR={};rankRows().forEach(function(x){RR[x.jcd+'-'+x.no]=x});
   $('raceChips').innerHTML=ven.races.map(function(r){
     var sel=S.pick&&S.pick.date==day.date&&S.pick.jcd==ven.jcd&&S.pick.no==r.no,past=isToday&&r.close&&r.close<t.hm,x=RR[ven.jcd+'-'+r.no];
-    return'<button type="button" class="rchip'+(past?' past':'')+'" data-no="'+r.no+'" aria-pressed="'+!!sel+'">'+(x&&x.sig[2]==0?'<i class="sigb" title="当てにいくのに向くレース">当</i>':'')+(roiBuys(roiOf(day.date,ven.jcd,r.no)).length?'<i class="sigr" title="回収ねらい向き">回</i>':'')+'<b>'+r.no+'R</b><small>'+esc(r.close||'')+'</small>'+(x?'<small class="stars">'+stars(x.G.star)+'</small><small class="chl ch'+chCls(x.G.ch)+'">'+x.G.ch+' '+Math.round(x.G.f4p*100)+'%</small>':'')+'</button>'}).join('');
+    return'<button type="button" class="rchip'+(past?' past':'')+'" data-no="'+r.no+'" aria-pressed="'+!!sel+'">'+(x&&x.sig[2]==0?'<i class="sigb" title="当てにいくのに向くレース">当</i>':'')+'<span class="lsig">'+(roiBuys(roiOf(day.date,ven.jcd,r.no)).length?'<i class="sigr" title="回収ねらい向き">回</i>':'')+(x&&x.man>=MAN_HI?'<i class="sigm" title="万舟◎ 特に向き（万舟率25%以上）">万◎</i>':x&&x.man>=MAN_TH?'<i class="sigm lo" title="万舟向き（万舟率20%以上）">万</i>':'')+'</span><b>'+r.no+'R</b><small>'+esc(r.close||'')+'</small>'+(x?'<small class="stars">'+stars(x.G.star)+'</small><small class="chl ch'+chCls(x.G.ch)+'">'+x.G.ch+' '+Math.round(x.G.f4p*100)+'%</small>':'')+'</button>'}).join('');
   drawPickList(day,isToday,t);
-  $('pickMsg').textContent='レースを押すと予想が出ます。★は自信度（5段階）、「堅い・ふつう・荒れそう」はレースの性格、%は本線（3連複4点）の当たる確率です。緑の「当」は当てにいくのに向くレース（回収率は100%未満）、紫の「回」は回収ねらいで買うレースです。2つは別の基準です。'+(isToday?'薄い色は締切を過ぎたレースです。':'');
+  $('pickMsg').textContent='レースを押すと予想が出ます。★は自信度（5段階）、「堅い・ふつう・荒れそう」はレースの性格、%は本線（3連複4点）の当たる確率です。緑の「当」は当てにいくのに向くレース（回収率は100%未満）、紫の「回」は回収ねらいで買うレース、オレンジの「万◎」は万舟に特に向くレース（万舟率25%以上）、白地の「万」は万舟向き（20%以上）です。2つは別の基準です。'+(isToday?'薄い色は締切を過ぎたレースです。':'');
 }
 /* 並べ替え（万舟率の高い順・堅い順）: その日の全レース場から並べる。締切を過ぎたレースは外す */
 function drawPickList(day,isToday,t){
@@ -1582,7 +1582,7 @@ function drawPickList(day,isToday,t){
   if(mode=='roi'){var ev=function(r){var b=roiBuys(roiOf(day.date,r.jcd,r.no));return b.length?b[0][4]:0};srt=function(a,b){return(a.close||'').localeCompare(b.close||'')||a.jcd-b.jcd}}
   var rows=rankRows().filter(function(r){return!(isToday&&r.close&&r.close<t.hm)&&(mode!='roi'||ev(r)>0)}).sort(srt).slice(0,mode=='time'||mode=='roi'?40:20);
   $('pickList').innerHTML=rows.length?rows.map(function(r,i){
-    return'<button type="button" class="ritem" data-jcd="'+r.jcd+'" data-no="'+r.no+'"><span class="rk">'+(i+1)+'</span><span class="nm"><b>'+esc(r.venue)+' '+r.no+'R'+(roiBuys(roiOf(day.date,r.jcd,r.no)).length?' <i class="sigr">回</i>':'')+'</b><small>'+esc(r.close?'締切 '+r.close:'')+'　<span class="stars">'+stars(r.G.star)+'</span>　'+r.G.ch+'</small></span><span class="val">'+(mode=='man'?'<b class="'+(r.man>=MAN_TH?'orange':'')+'">'+pct(r.man)+'</b><small>万舟率</small>':mode=='roi'?'<b>'+ev(r).toFixed(2)+'</b><small>期待値（最高）</small>':'<b>'+pct(r.G.f4p)+'</b><small>本線の確率</small>')+'</span></button>'}).join(''):'<div class="empty" style="border-top:0">'+(mode=='roi'?'回収ねらいで「買い」のレースは、いまありません。':'締切前のレースがありません。')+'</div>';
+    return'<button type="button" class="ritem" data-jcd="'+r.jcd+'" data-no="'+r.no+'"><span class="rk">'+(i+1)+'</span><span class="nm"><b>'+esc(r.venue)+' '+r.no+'R'+(roiBuys(roiOf(day.date,r.jcd,r.no)).length?' <i class="sigr">回</i>':'')+'</b><small>'+esc(r.close?'締切 '+r.close:'')+'　<span class="stars">'+stars(r.G.star)+'</span>　'+r.G.ch+'</small></span><span class="val">'+(mode=='man'?'<b class="'+(r.man>=MAN_TH?'orange':'')+'">'+pct(r.man)+'</b><small>'+(r.man>=MAN_HI?'万舟◎':r.man>=MAN_TH?'万舟向き':'万舟率')+'</small>':mode=='roi'?'<b>'+ev(r).toFixed(2)+'</b><small>期待値（最高）</small>':'<b>'+pct(r.G.f4p)+'</b><small>本線の確率</small>')+'</span></button>'}).join(''):'<div class="empty" style="border-top:0">'+(mode=='roi'?'回収ねらいで「買い」のレースは、いまありません。':'締切前のレースがありません。')+'</div>';
 }
 /* 番組表が更新されたら、開いているレースの艇データも新しくする（一覧と予想で数字がずれないように）。手で直したレースはそのまま */
 function syncPick(){
