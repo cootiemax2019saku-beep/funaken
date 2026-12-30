@@ -112,7 +112,7 @@ input,select,textarea{font-size:16px!important}
 .ptabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;position:sticky;top:0;z-index:2;background:var(--surface);padding:4px 0}
 .ptabs button{height:42px;border:1px solid var(--line);background:var(--soft);border-radius:8px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;padding:0}
 .ptabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.ptabs .pman[aria-pressed="true"]{background:#e8750a;border-color:#e8750a;color:#fff}
-#pBody{display:flex;flex-direction:column;gap:12px}.pgrp{border-left:5px solid var(--accent)}.mgrp{border-left:5px solid #e8750a}.egrp{border-left:5px solid #1f6fd0}.kseg.eseg{grid-template-columns:repeat(3,minmax(0,1fr))}.eseg button[aria-pressed="true"]{background:#1f6fd0;border-color:#1f6fd0}.tag.ex2{background:#1f6fd0}.sige{font-style:normal;font-size:10px;font-weight:900;color:#fff;background:#1f6fd0;border-radius:4px;padding:0 3px;line-height:1.5;white-space:nowrap}.sige.lo{background:#fff;color:#1f6fd0;box-shadow:inset 0 0 0 1px #1f6fd0}.val b.blue{color:#1f6fd0!important}
+#pBody{display:flex;flex-direction:column;gap:12px}.pgrp{border-left:5px solid var(--accent)}.mgrp{border-left:5px solid #e8750a}.rnbox{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.rnbox b{font-size:13px}.rnbox small{font-size:12px;color:var(--muted,#667);line-height:1.5}.kseg.rnseg{grid-template-columns:repeat(4,minmax(0,1fr));padding:0}.rnseg button[aria-pressed="true"]{background:#7a3fc0;border-color:#7a3fc0}.egrp{border-left:5px solid #1f6fd0}.kseg.eseg{grid-template-columns:repeat(3,minmax(0,1fr))}.eseg button[aria-pressed="true"]{background:#1f6fd0;border-color:#1f6fd0}.tag.ex2{background:#1f6fd0}.sige{font-style:normal;font-size:10px;font-weight:900;color:#fff;background:#1f6fd0;border-radius:4px;padding:0 3px;line-height:1.5;white-space:nowrap}.sige.lo{background:#fff;color:#1f6fd0;box-shadow:inset 0 0 0 1px #1f6fd0}.val b.blue{color:#1f6fd0!important}
 .pmet{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}.pmet>div{background:var(--surface);padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}.pmet small{font-size:11px;color:var(--muted)}.pmet b{font-family:var(--f-num);font-size:22px;line-height:1.1}
 .arel{list-style:none;margin:0;padding:4px 12px}.arel li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);font-size:14px;color:var(--muted)}.arel li:first-child{border-top:0}.arel li.on{color:var(--ink);font-weight:700}.arel .ck{text-align:center}.arel li.on .ck{color:#e8750a}.arel small{font-family:var(--f-num);font-size:13px}
 .fm{display:flex;flex-direction:column;gap:6px;padding:10px 12px}.fm>div{display:flex;flex-wrap:nowrap;gap:3px;align-items:center;min-height:28px}.fm small{flex:none;width:2.8em;font-size:12px;font-weight:700;color:var(--muted)}
@@ -256,6 +256,7 @@ tr.hit td:first-child::after{display:block;width:max-content;margin:3px 0 0}
     <span class="pill" id="pill"></span>
     <span id="advice" style="flex:1 1 200px;font-size:14px"></span>
   </div>
+  <div id="roiBody"></div>
   <div id="mainBody"></div>
   <div id="kBody"></div>
   <div id="manBody"></div>
@@ -263,8 +264,7 @@ tr.hit td:first-child::after{display:block;width:max-content;margin:3px 0 0}
   <button class="btn daybtn" type="button" data-more="day">当日情報を入れる（風・展示・進入）</button>
   <details class="more" id="ownBox"><summary>自分で予想する</summary><div class="more-in"><div id="ownBody"></div></div></details>
   <details class="more" id="otherBox"><summary>その他の予想</summary><div class="more-in">
-  <p class="muted" style="margin:0">回収ねらい・点数をしぼる・予想の理由・点数を広げる・万舟だけ狙う・2連単／2連複・くわしい数字は、ここにまとめています。</p>
-  <div id="roiBody"></div>
+  <p class="muted" style="margin:0">点数をしぼる・予想の理由・点数を広げる・万舟だけ狙う・2連単／2連複・くわしい数字は、ここにまとめています。</p>
   <div id="slimBody"></div>
   <div id="whyBody"></div>
   <div id="wBody"></div>
@@ -1214,6 +1214,12 @@ function loadRoi(){
   getJSON('roi/log.json').then(function(d){ROILOG=Array.isArray(d)?d:[];if(!$('s-rank').hidden)drawStats()}).catch(function(){ROILOG=[]})}
 function roiOf(date,jcd,no){var x=ROI&&ROI.days[date];return x&&x[jcd+'-'+no]||null}
 function roiBuys(a){return(a||[]).filter(function(c){return c[5]})}
+/* 1日に買う点数をしぼる: その日の「買い」を期待値の高い順に上からN点（0=全部）。しぼっても1点あたりの見込みが良くなるとは確かめられていない */
+var RNB=[5,10,20,0],RCUT={};
+function roiN(){return RNB.indexOf(S.rn)>=0?S.rn:0}
+function roiAll(date){var x=ROI&&ROI.days[date],L=[];if(x)Object.keys(x).forEach(function(k){roiBuys(x[k]).forEach(function(c){L.push(c[4])})});return L.sort(function(a,b){return b-a})}
+function roiCut(date){var n=roiN(),key=(ROI&&ROI.at)+'|'+date+'|'+n;if(RCUT.key!=key){var L=roiAll(date);RCUT={key:key,cut:n&&L.length>n?L[n-1]:0,all:L.length}}return RCUT}
+function roiSel(date,a){var cut=roiCut(date).cut;return roiBuys(a).filter(function(c){return c[4]>=cut})}
 function roiKey(t,c){return c.split('').map(Number).map(function(x){return x-1})}
 function roiHit(t,c,o){var k=o.slice(0,t=='trio'?3:2).map(String),b=c.split('');return t=='ex'?k.join('')==c:k.sort().join('')==b.sort().join('')}
 function roiBt(){if(!ROIBT)return'';var a=ROIBT.all,p=ROIBT.per,lo=p.filter(function(x){return x[6]<x[5]}).length;
@@ -1221,10 +1227,11 @@ function roiBt(){if(!ROIBT)return'';var a=ROIBT.all,p=ROIBT.per,lo=p.filter(func
 function drawRoi(RS){
   var el=$('roiBody'),a=S.pick&&!S.sample?roiOf(S.pick.date,S.pick.jcd,S.pick.no):null;
   if(!a){el.innerHTML=S.pick&&ROI?'<div class="group roigrp"><div class="g-head"><h3>回収ねらい</h3></div><div class="psum muted">このレースの計算はまだありません。毎朝の自動更新で入ります。</div></div>':'';return}
-  var B=roiBuys(a),ord=RS&&RS.ord.length==3?RS.ord:null,L=B.length?B:a,pb=0;
+  var B=roiBuys(a),ord=RS&&RS.ord.length==3?RS.ord:null,L=B.length?B:a,pb=0,rn=roiN(),insel=roiSel(S.pick.date,a).length;
+  if(!B.length){el.innerHTML='<div class="group roigrp"><div class="g-head"><h3>回収ねらい</h3><span class="pill skip">見送り</span></div><div class="psum">このレースは<b>回収ねらいでは買いません</b>（期待値が'+ROI.rule.th+'以上の目がない）。買うレースは、出走タブの「回収ねらい」で探せます。</div></div>';return}
   /* どれか当たる確率は、券種をまたいで重なるので足さずに出さない。1点ごとの確率を表で見せる */
   var ref=!ROI.rule.ok,h='<div class="group roigrp"><div class="g-head"><h3>回収ねらい</h3><span class="pill '+(B.length?'buy':'skip')+'">'+(B.length?(ref?'参考':'買い'):'見送り')+'</span></div>';
-  h+='<div class="psum">'+(B.length?'<b>'+B.length+'点・合計'+yen(B.length*100)+'</b>（1点100円ずつ）':'期待値が'+ROI.rule.th+'以上の目がないので、<b>回収ねらいでは買いません</b>。当てるための買い目は、上の「本線」「渾身の勝負」です。')+'</div>';
+  h+='<div class="psum">'+(B.length?'<b>'+B.length+'点・合計'+yen(B.length*100)+'</b>（1点100円ずつ）'+(rn&&!insel?'<br><small class="muted">※「1日に買う点数（'+rn+'点）」のしぼり込みには入っていない目です。</small>':''):'期待値が'+ROI.rule.th+'以上の目がないので、<b>回収ねらいでは買いません</b>。当てるための買い目は、上の「本線」「渾身の勝負」です。')+'</div>';
   if(L.length)h+='<table><thead><tr><th>'+(B.length?'買い目':'いちばん近い目（参考）')+'</th><th>来る確率</th><th>推定払戻</th><th>期待値</th></tr></thead><tbody>'+L.map(function(c){
     return'<tr'+(ord&&roiHit(c[0],c[1],ord)?' class="hit"':'')+'><td><small>'+RTN[c[0]]+'</small> '+combo(roiKey(c[0],c[1]),c[0]=='ex'?'-':'=')+(B.length?'<br><small class="muted">'+(Math.ceil(10/c[2])/10).toFixed(1)+'倍未満なら見送り</small>':'')+'</td><td>'+pct(c[2])+'</td><td>'+yen(r10(c[3]*100))+'</td><td>'+c[4].toFixed(2)+'</td></tr>'}).join('')+'</tbody></table>';
   h+='<div class="hit-lv zno">期待値＝来る確率×推定払戻。1を超えるほど、払戻の割に来やすい目です。'+roiBt()+'<b>まだ本番では確かめ切れておらず、100%超を保証するものではありません。</b>当たりは少なく（買ったレースの約8回に1回）、外れが続くこともあります。朝の情報だけの計算で、展示や風は入りません。「○倍未満なら見送り」は、締切前の実際のオッズと見くらべる計算上の目安で、効果は未検証です。</div></div>';
@@ -1362,6 +1369,7 @@ document.addEventListener('click',function(e){
   var b=e.target.closest('[data-p]');if(b&&b.closest('#ptabs')){S.ptab=b.dataset.p;save();render();return}
   b=e.target.closest('[data-kb]');if(b){S.kb=+b.dataset.kb;save();render();return}
   b=e.target.closest('[data-mn]');if(b){S.mn=+b.dataset.mn;save();render();return}
+  b=e.target.closest('[data-rn]');if(b){S.rn=+b.dataset.rn;save();drawPick();render();return}
   b=e.target.closest('[data-en]');if(b){S.en=+b.dataset.en;save();render();return}
   b=e.target.closest('[data-slt],[data-slg],[data-slm],[data-slk]');if(b){var sl=slimSt(),bd=b.dataset;if(bd.slt)sl.t=bd.slt;else if(bd.slg)sl.g[sl.t]=+bd.slg;else if(bd.slm)sl.mx=+bd.slm;else sl.keep=bd.slk=='1';S.sl=sl;save();render();return}
   b=e.target.closest('[data-wide]');if(b){S.wide=b.dataset.wide;save();render();return}
@@ -1585,7 +1593,7 @@ function drawPick(note){
   var isToday=day.date==t.ymd,RR={};rankRows().forEach(function(x){RR[x.jcd+'-'+x.no]=x});
   $('raceChips').innerHTML=ven.races.map(function(r){
     var sel=S.pick&&S.pick.date==day.date&&S.pick.jcd==ven.jcd&&S.pick.no==r.no,past=isToday&&r.close&&r.close<t.hm,x=RR[ven.jcd+'-'+r.no];
-    return'<button type="button" class="rchip'+(past?' past':'')+'" data-no="'+r.no+'" aria-pressed="'+!!sel+'">'+(x&&x.sig[2]==0?'<i class="sigb" title="当てにいくのに向くレース">当</i>':'')+'<span class="lsig">'+(roiBuys(roiOf(day.date,ven.jcd,r.no)).length?'<i class="sigr" title="回収ねらい向き">回</i>':'')+(x&&x.man>=MAN_HI?'<i class="sigm" title="万舟◎ 特に向き（万舟率25%以上）">万◎</i>':x&&x.man>=MAN_TH?'<i class="sigm lo" title="万舟向き（万舟率20%以上）">万</i>':'')+(x&&x.e3>=EX_HI?'<i class="sige" title="2連単◎ 特に当てやすい（上位3点で70%以上）">単◎</i>':x&&x.e3>=EX_TH?'<i class="sige lo" title="2連単 当てやすい（上位3点で60%以上）">単</i>':'')+'</span><b>'+r.no+'R</b><small>'+esc(r.close||'')+'</small>'+(x?'<small class="stars">'+stars(x.G.star)+'</small><small class="chl ch'+chCls(x.G.ch)+'">'+x.G.ch+' '+Math.round(x.G.f4p*100)+'%</small>':'')+'</button>'}).join('');
+    return'<button type="button" class="rchip'+(past?' past':'')+'" data-no="'+r.no+'" aria-pressed="'+!!sel+'">'+(x&&x.sig[2]==0?'<i class="sigb" title="当てにいくのに向くレース">当</i>':'')+'<span class="lsig">'+(roiSel(day.date,roiOf(day.date,ven.jcd,r.no)).length?'<i class="sigr" title="回収ねらい向き">回</i>':'')+(x&&x.man>=MAN_HI?'<i class="sigm" title="万舟◎ 特に向き（万舟率25%以上）">万◎</i>':x&&x.man>=MAN_TH?'<i class="sigm lo" title="万舟向き（万舟率20%以上）">万</i>':'')+(x&&x.e3>=EX_HI?'<i class="sige" title="2連単◎ 特に当てやすい（上位3点で70%以上）">単◎</i>':x&&x.e3>=EX_TH?'<i class="sige lo" title="2連単 当てやすい（上位3点で60%以上）">単</i>':'')+'</span><b>'+r.no+'R</b><small>'+esc(r.close||'')+'</small>'+(x?'<small class="stars">'+stars(x.G.star)+'</small><small class="chl ch'+chCls(x.G.ch)+'">'+x.G.ch+' '+Math.round(x.G.f4p*100)+'%</small>':'')+'</button>'}).join('');
   drawPickList(day,isToday,t);
   $('pickMsg').textContent='レースを押すと予想が出ます。★は自信度（5段階）、「堅い・ふつう・荒れそう」はレースの性格、%は本線（3連複4点）の当たる確率です。緑の「当」は当てにいくのに向くレース（回収率は100%未満）、紫の「回」は回収ねらいで買うレース、オレンジの「万◎」は万舟に特に向くレース（万舟率25%以上）、白地の「万」は万舟向き（20%以上）、青の「単◎」は2連単が特に当てやすいレース（上位3点で70%以上）、白地の「単」は2連単が当てやすいレース（60%以上）です。それぞれ別の基準です。'+(isToday?'薄い色は締切を過ぎたレースです。':'');
 }
@@ -1595,10 +1603,11 @@ function drawPickList(day,isToday,t){
   document.querySelectorAll('#psortSeg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.psort==mode)});
   $('pickByVenue').hidden=mode!='no';$('pickList').hidden=mode=='no';if(mode=='no')return;
   var srt=mode=='man'?function(a,b){return b.man-a.man}:mode=='ex'?function(a,b){return b.e3-a.e3}:mode=='time'?function(a,b){return(a.close||'').localeCompare(b.close||'')||a.jcd-b.jcd}:function(a,b){return b.G.f4p-a.G.f4p};
-  if(mode=='roi'){var ev=function(r){var b=roiBuys(roiOf(day.date,r.jcd,r.no));return b.length?b[0][4]:0};srt=function(a,b){return(a.close||'').localeCompare(b.close||'')||a.jcd-b.jcd}}
+  if(mode=='roi'){var ev=function(r){var b=roiSel(day.date,roiOf(day.date,r.jcd,r.no));return b.length?b[0][4]:0},pn=function(r){return roiSel(day.date,roiOf(day.date,r.jcd,r.no)).length};srt=function(a,b){return(a.close||'').localeCompare(b.close||'')||a.jcd-b.jcd}}
   var rows=rankRows().filter(function(r){return!(isToday&&r.close&&r.close<t.hm)&&(mode!='roi'||ev(r)>0)}).sort(srt).slice(0,mode=='time'||mode=='roi'?40:20);
-  $('pickList').innerHTML=rows.length?rows.map(function(r,i){
-    return'<button type="button" class="ritem" data-jcd="'+r.jcd+'" data-no="'+r.no+'"><span class="rk">'+(i+1)+'</span><span class="nm"><b>'+esc(r.venue)+' '+r.no+'R'+(roiBuys(roiOf(day.date,r.jcd,r.no)).length?' <i class="sigr">回</i>':'')+'</b><small>'+esc(r.close?'締切 '+r.close:'')+'　<span class="stars">'+stars(r.G.star)+'</span>　'+r.G.ch+'</small></span><span class="val">'+(mode=='ex'?'<b class="'+(r.e3>=EX_TH?'blue':'')+'">'+pct(r.e3)+'</b><small>'+(r.e3>=EX_HI?'2連単◎':r.e3>=EX_TH?'当てやすい':'上位3点')+'</small>':mode=='man'?'<b class="'+(r.man>=MAN_TH?'orange':'')+'">'+pct(r.man)+'</b><small>'+(r.man>=MAN_HI?'万舟◎':r.man>=MAN_TH?'万舟向き':'万舟率')+'</small>':mode=='roi'?'<b>'+ev(r).toFixed(2)+'</b><small>期待値（最高）</small>':'<b>'+pct(r.G.f4p)+'</b><small>本線の確率</small>')+'</span></button>'}).join(''):'<div class="empty" style="border-top:0">'+(mode=='roi'?'回収ねらいで「買い」のレースは、いまありません。':'締切前のレースがありません。')+'</div>';
+  var rc=roiCut(day.date),rn=roiN(),rhead=mode=='roi'&&ROI?'<div class="rnbox"><b>1日に買う点数</b><div class="kseg rnseg" role="group" aria-label="1日に買う点数">'+RNB.map(function(n){return'<button type="button" data-rn="'+n+'" aria-pressed="'+(n==rn)+'">'+(n?n+'点':'全部')+'</button>'}).join('')+'</div><small>この日の「買い」は全部で'+rc.all+'点。'+(rn&&rc.all>rn?'期待値の高い順に'+rn+'点にしぼっています。':'全部を出しています。')+'締切を過ぎたレースは下の一覧から外れます。</small></div>':'';
+  $('pickList').innerHTML=rhead+(rows.length?rows.map(function(r,i){
+    return'<button type="button" class="ritem" data-jcd="'+r.jcd+'" data-no="'+r.no+'"><span class="rk">'+(i+1)+'</span><span class="nm"><b>'+esc(r.venue)+' '+r.no+'R'+(roiSel(day.date,roiOf(day.date,r.jcd,r.no)).length?' <i class="sigr">回</i>':'')+'</b><small>'+esc(r.close?'締切 '+r.close:'')+'　<span class="stars">'+stars(r.G.star)+'</span>　'+r.G.ch+'</small></span><span class="val">'+(mode=='ex'?'<b class="'+(r.e3>=EX_TH?'blue':'')+'">'+pct(r.e3)+'</b><small>'+(r.e3>=EX_HI?'2連単◎':r.e3>=EX_TH?'当てやすい':'上位3点')+'</small>':mode=='man'?'<b class="'+(r.man>=MAN_TH?'orange':'')+'">'+pct(r.man)+'</b><small>'+(r.man>=MAN_HI?'万舟◎':r.man>=MAN_TH?'万舟向き':'万舟率')+'</small>':mode=='roi'?'<b>'+pn(r)+'点</b><small>期待値 '+ev(r).toFixed(2)+'</small>':'<b>'+pct(r.G.f4p)+'</b><small>本線の確率</small>')+'</span></button>'}).join(''):'<div class="empty" style="border-top:0">'+(mode=='roi'?'回収ねらいで「買い」のレースは、いまありません。':'締切前のレースがありません。')+'</div>');
 }
 /* 番組表が更新されたら、開いているレースの艇データも新しくする（一覧と予想で数字がずれないように）。手で直したレースはそのまま */
 function syncPick(){
