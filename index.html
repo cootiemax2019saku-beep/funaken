@@ -1309,6 +1309,18 @@ function asRank(a,i,desc){if(a[i]==null)return null;return 1+a.filter(function(v
    2年分で、同じコースなら点が高いほど1着・3着内が多い（どの10点刻みでも、前半・後半とも同じ向き）。勝率に重みを付けた版・計算式そのままの版と比べても差は1ポイント以内だったので、いちばん分かりやすいこの形にした。展示は確かめていないので入れない */
 function asPts(B){var w=B.map(function(b){return pos(b.w)}),V=[w,B.map(function(b,i){var x=pos(b.l);return x==null?w[i]:x}),B.map(function(b){return pos(b.m)}),B.map(function(b){return pos(b.st)})];
   return[0,1,2,3,4,5].map(function(i){var t=0;V.forEach(function(a,j){var r=asRank(a,i,j<3);t+=r==null?12.5:(6-r)*5});return Math.round(t)})}
+/* 実力点のヒント（v40）。数字は 2年分 41,966R（v12/pat.js・sc.js）、前半・後半で同じ向き。回収率はどの形も 73〜88% で100%超えは無し。
+   AS_TOP: 点1位の艇のコース別 [1着,2着以内,3着以内]%。AS_C1: 1コースの艇の点（10点刻み）別の1着%。AS_OUT: 4〜6コースで80点以上の点1位の [1着,2着,3着]% */
+var AS_TOP=[[72,86,91],[27,58,75],[26,54,73],[20,45,68],[15,37,60],[9,27,52]],AS_C1=[24,26,32,37,43,52,59,66,71,77],AS_OUT={3:[21,26,23],4:[17,23,23],5:[10,19,25]},AS_LOW={1:35,2:31,3:25,4:16,5:9};
+function asHint(PTS,M){
+  var r=[],t=0;PTS.forEach(function(v,i){if(v>PTS[t])t=i});var c=M.crs[t],in1=M.ord[0],p1=PTS[in1],tie=PTS.filter(function(v){return v==PTS[t]}).length>1;
+  var ord=[0,1,2,3,4,5].sort(function(a,b){return PTS[b]-PTS[a]||a-b}),top3=ord.slice(0,3);
+  r.push((in1+1)+'号艇（1コース）は<b>'+p1+'点</b>。1コースでこの点数帯の艇が1着だったのは <b>'+AS_C1[Math.min(9,Math.floor(p1/10))]+'%</b>'+(p1<40?'。平均（55%）よりかなり低く、頭を疑える形です。':p1>=80?'。頭で信頼しやすい形です。':'。'));
+  if(c!=0){var a=AS_TOP[c];r.push('点1位は<b>'+(t+1)+'号艇（'+(c+1)+'コース・'+PTS[t]+'点）</b>'+(tie?'（同点あり）':'')+'。'+(c+1)+'コースの点1位は 1着 '+a[0]+'%・2着以内 '+a[1]+'%・3着以内 '+a[2]+'%。'+
+      (c>=3?(PTS[t]>=80?'80点以上でも 1着 '+AS_OUT[c][0]+'%・2着 '+AS_OUT[c][1]+'%・3着 '+AS_OUT[c][2]+'% で、':'')+'頭より<b>2・3着</b>に置く形が合います'+(c==5?'（6コースは3着がいちばん多い）':'')+'。':'頭の候補にも、2・3着にも使えます。'));
+    if(p1<40)r.push('1コースが40点未満のとき、'+(c+1)+'コースの点1位が1着だったのは '+AS_LOW[c]+'%（1コースの艇は33%）。')}
+  if(top3.indexOf(in1)<0)r.push('点の上位3艇（'+top3.map(function(i){return i+1}).sort().join('・')+'号艇）に1コースの艇がいません。この形で上位3艇だけで決まったのは8%（1コースの艇がいれば21%）。1コースの艇を消しすぎないように。');
+  return'<div class="osc"><h4>実力点からのヒント</h4><ul>'+r.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ul><small class="muted">2年分の実際の割合です。この形で買えば増える、という組み合わせは見つかっていません（調べた買い方の回収率は73〜88%）。</small></div>'}
 function asT3(C){var t=[0,0,0,0,0,0];C.tri.forEach(function(x){x.k.forEach(function(k){t[k]+=x.p})});return t}
 function asWhy(M){
   var B=S.boats,w=B.map(function(b){return pos(b.w)}),st=B.map(function(b){return pos(b.st)}),m=B.map(function(b){return pos(b.m)}),r=[],in1=S.in1||55;
@@ -1337,7 +1349,7 @@ function drawAs(R,useDay){
     '<small>アプリが「'+Q[4]+'」と出したレースで、実際に1号艇が1着だったのは <b>'+Q[2]+'%</b>、3着以内は <b>'+Q[3]+'%</b> でした（2年分で確認'+(useDay?'。当日情報を入れたあとの数字は確かめていません':'')+'）。</small></div>'+
     '<ul class="asw">'+(W.length?W.map(function(x){return'<li><b class="'+(x[0]?'as-g':'as-b')+'">'+(x[0]?'＋':'－')+'</b> '+x[1]+'</li>'}).join(''):'<li>1号艇に、目立った強み・弱みはありません。</li>')+'</ul>'+
     '<table class="astb"><colgroup><col class="c0"></colgroup><thead><tr><th>艇</th>'+cols.map(function(c){return'<th>'+c[0]+'</th>'}).join('')+'<th>実力点</th><th>1着</th><th>3着内</th></tr></thead><tbody>'+
-    [0,1,2,3,4,5].map(function(i){return'<tr><td>'+chip(i)+'</td>'+cols.map(function(c,ci){return cell(ci,i)}).join('')+'<td class="pc pt'+(PTS[i]==PMX?' top':'')+'">'+PTS[i]+'</td><td class="pc">'+pct(p[i])+'</td><td class="pc">'+pct(Math.min(t3[i],.99))+'</td></tr>'}).join('')+'</tbody></table>'+
+    [0,1,2,3,4,5].map(function(i){return'<tr><td>'+chip(i)+'</td>'+cols.map(function(c,ci){return cell(ci,i)}).join('')+'<td class="pc pt'+(PTS[i]==PMX?' top':'')+'">'+PTS[i]+'</td><td class="pc">'+pct(p[i])+'</td><td class="pc">'+pct(Math.min(t3[i],.99))+'</td></tr>'}).join('')+'</tbody></table>'+asHint(PTS,M)+
     '<div class="hit-lv zno"><b>見方</b>：◎は6艇で1位、○は2位、△は下から2つ。STと展示は速いほど上。<b>実力点</b>は、全国・当地・モーター・平均STの順位を点にして足したもの（1位25点〜6位0点、100点満点。展示と、枠の有利不利は入れていません）。2年分で、同じコースなら点が高い艇ほどよく来ていました（例：1コースで90点台は1着77%・20点台は32%、4〜6コースで90点台は3着内66%・20点台は19%）。「1着」「3着内」はアプリの見立てで、3着内は2年分で実際とほぼ同じでした（例：50%台→実際57%、80%台→85%）。印は順位を見やすくしただけで、当たりを約束するものではありません。</div></div>';
   $('asBody').innerHTML=h;
 }
