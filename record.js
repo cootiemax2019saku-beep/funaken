@@ -48,8 +48,8 @@ for (const day of races.days || []) {
       roiT.fixed === today && ((roiT.days || {})[today] || {})[v.jcd + '-' + r.no] || null, null,
       // [11] 万舟カード（推定100倍以上を確率の高い順に5点）: [万舟向き(万舟率20%以上)1/0, 確率の合計, 目]
       (L => [ctx.manshuProb(R.C.tri) >= .2 ? 1 : 0, +L.reduce((s, c) => s + c.p, 0).toFixed(4), L.map(c => c.k.map(x => x + 1).join(''))])(ctx.manPick(R.C.tri, null)),
-      // [12] この5点（fivePick 5点）: [どれか当たる確率, [[券種, 目, 役]...]]。払戻は [6]（3連単）と [10]（3連複・2連単・2連複）で判定
-      (X => [+X.pa.toFixed(4), X.set.map(x => [x.t, x.k.map(z => z + 1).join(''), x.role])])(ctx.fivePick(R.C, 5, ctx.manshuProb(R.C.tri), null))]);
+      // [12] この5点（fivePick 5点・万舟を必ず入れる）: [どれか当たる確率, [[券種, 目, 役]...]]。払戻は [6]（3連単）と [10]（3連複・2連単・2連複）で判定
+      (X => [+X.pa.toFixed(4), X.set.map(x => [x.t, x.k.map(z => z + 1).join(''), x.role])])(ctx.fivePick(R.C, 5, ctx.manshuProb(R.C.tri), null, 1))]);
     added++;
   }
   if (added) writeJSON(f, rec);

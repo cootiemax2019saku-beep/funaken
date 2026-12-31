@@ -594,13 +594,15 @@ var STAR_TH=[.50,.565,.625,.695];
    トリガミ（推定払戻が使うお金より少ない目）は入れない。5点以上は、渾身（3連単でいちばん来やすい目）を入れ、万舟率25%以上のレースだけ渾身のかわりに万舟の目を入れる。検証は CLAUDE.md §34 */
 var FIVE_T=['tri','trio','ex','quin'],FIVE_MAN=.25;
 function fiveCov(t,k,q){return t=='tri'?k[0]==q[0]&&k[1]==q[1]&&k[2]==q[2]:t=='ex'?k[0]==q[0]&&k[1]==q[1]:t=='quin'?(k[0]==q[0]&&k[1]==q[1])||(k[0]==q[1]&&k[1]==q[0]):k.indexOf(q[0])>=0&&k.indexOf(q[1])>=0&&k.indexOf(q[2])>=0}
-function fivePick(C,n,man,od){
-  var tri=C.tri,T=[],sel=[],cv=[],i,nr=n>=5?Math.round(n/5):0,hi=man>=FIVE_MAN;
+function fivePick(C,n,man,od,mm){
+  var tri=C.tri,T=[],sel=[],cv=[],i,nr=n>=5?Math.round(n/5):0,hi=man>=FIVE_MAN,nk=mm?nr:hi?0:nr,nm=mm?Math.max(1,nr):hi?nr:0,c=0;
   var MP={tri:{},trio:{},ex:{},quin:{}};function ad(o,k,j){(o[k]=o[k]||[]).push(j)}
   tri.forEach(function(q,j){var k=q.k,s3=k.slice().sort().join(''),s2=k[0]<k[1]?k[0]+''+k[1]:k[1]+''+k[0];ad(MP.tri,k.join(''),j);ad(MP.ex,k[0]+''+k[1],j);ad(MP.quin,s2,j);ad(MP.trio,s3,j)});
   FIVE_T.forEach(function(t){C[t].forEach(function(c){var key=t=='tri'||t=='ex'?c.k.join(''):c.k.slice().sort().join('');T.push({t:t,k:c.k,p:c.p,o:c.o,pay:slimPay(t,c,od),m:MP[t][key]||[],role:'本'})})});
   function take(x,role){x.role=role;sel.push(x);x.m.forEach(function(j){cv[j]=1})}
-  for(i=0;i<T.length&&sel.length<nr&&T[i].t=='tri';i++){var x=T[i];if(hi?x.pay>=100:x.pay>=n)take(x,hi?'万':'渾')}
+  /* mm=1: 万舟の目を必ず入れる（渾身も入れる）。mm=0: 万舟率25%以上のレースだけ渾身のかわりに万舟 */
+  for(i=0;i<T.length&&sel.length<nk&&T[i].t=='tri';i++){if(T[i].pay>=n)take(T[i],T[i].pay>=100?'万':'渾')}
+  for(i=0;i<T.length&&c<nm&&T[i].t=='tri';i++){if(T[i].pay>=100&&sel.indexOf(T[i])<0){take(T[i],'万');c++}}
   while(sel.length<n){var best=null,bg=0;T.forEach(function(x){if(x.pay<n||sel.indexOf(x)>=0)return;var g=0;x.m.forEach(function(j){if(!cv[j])g+=tri[j].p});if(g>bg){bg=g;best=x}});if(!best)break;take(best,best.t=='tri'?(best.pay>=100?'万':'渾'):'本')}
   var pa=0;tri.forEach(function(q,j){if(cv[j])pa+=q.p});
   return{set:sel,pa:pa}}
@@ -1111,8 +1113,11 @@ var PTYPES=['ex','quin','tri','trio'],REC={ex:2,quin:2,tri:6,trio:2},PMAX={ex:8,
 var MAN_FORM=[1,3,4],MAN_TH=.2,MAN_HI=.25,MNB=[5,10,15,20];
 /* 検証（20期間41,926R・当日情報なし）の的中%・回収%。「どれか当たる確率」が [40%未満, 40〜50%, 50〜60%, 60%以上] のレース */
 var FNB=[3,5,10],FRN={本:'本線',渾:'渾身',万:'万舟'},FVER={3:[[40,80],[48,80],[56,81],[65,83]],5:[[39,76],[47,78],[54,80],[61,82]],10:[[34,71],[44,74],[54,78],[61,78]]},FVL=['40%未満','40〜50%','50〜60%','60%以上'];
-function fiveStar(pa){return pa>=.6?5:pa>=.55?4:pa>=.5?3:pa>=.4?2:1}
+/* 万舟の目を必ず入れる場合（mm=1）。50%以上はレースが少ないので1つにまとめた */
+var FVER1={3:[[37,76],[46,83],[54,76]],5:[[38,75],[45,79],[53,85]],10:[[33,72],[45,77],[52,74]]},FVL1=['40%未満','40〜50%','50%以上'];
+function fiveStar(pa){var d=fiveM()?.1:0;return pa>=.6-d?5:pa>=.55-d?4:pa>=.5-d?3:pa>=.4-d/2?2:1}
 function fiveN(){return FNB.indexOf(S.fn)>=0?S.fn:5}
+function fiveM(){return S.fm===0?0:1}
 /* 2連単を当てに行く: 上位3点の合計確率で向き不向きを分ける。検証（20期間41,965R・当日情報なし）の的中%・回収%。[60%未満, 60〜70%, 70%以上] × [1,2,3点] */
 var EX_TH=.6,EX_HI=.7,EXNB=[1,2,3],EXVER=[[[20,80],[35,81],[46,80]],[[31,83],[51,82],[63,82]],[[37,88],[59,86],[73,85]]];
 function ex3p(C){return C.ex.slice(0,3).reduce(function(s,c){return s+c.p},0)}
@@ -1320,14 +1325,15 @@ document.addEventListener('keydown',function(e){if(e.key=='Enter'&&e.target.id==
 function drawPred(PR,useDay,R,fav,RS){
   var C=R.C,ord=RS&&RS.ord.length==3?RS.ord:null,man=manshuProb(C.tri),G=raceGrade(C,man),od=S.day&&S.day.odds;
   /* (0) この5点: 本線・渾身・万舟を券種まぜてまとめた買い目（fivePick） */
-  var fn=fiveN(),FV=fivePick(C,fn,man,od),FS=FV.set,fys=FS.map(function(x){return x.pay*100}),fb=FV.pa>=.6?3:FV.pa>=.5?2:FV.pa>=.4?1:0,fv=FVER[fn][fb],fst=fiveStar(FV.pa);
+  var fn=fiveN(),fm=fiveM(),FV=fivePick(C,fn,man,od,fm),FS=FV.set,fys=FS.map(function(x){return x.pay*100}),fb=FV.pa>=.6?3:FV.pa>=.5?2:FV.pa>=.4?1:0,fv=fm?FVER1[fn][Math.min(fb,2)]:FVER[fn][fb],fst=fiveStar(FV.pa);
   $('fiveBody').innerHTML='<div class="group fgrp"><div class="g-head"><h3>この'+fn+'点</h3><span class="stars big" aria-label="自信度'+fst+'">'+stars(fst)+'</span></div>'+
     '<div class="kseg fseg" role="group" aria-label="予算">'+FNB.map(function(n){return'<button type="button" data-fn="'+n+'" aria-pressed="'+(n==fn)+'">'+(n*100).toLocaleString()+'円<small>'+n+'点</small></button>'}).join('')+'</div>'+
+    '<div class="tseg" role="group" aria-label="万舟の目" style="padding:0 12px 8px"><span>万舟の目</span><button type="button" data-fm="1" aria-pressed="'+(fm==1)+'">必ず入れる</button><button type="button" data-fm="0" aria-pressed="'+(fm==0)+'">◎だけ</button></div>'+
     (FS.length?'<div class="pmet"><div><small>使うお金</small><b>'+yen(FS.length*100)+'</b></div><div><small>当たる確率</small><b>'+pct(FV.pa)+'</b></div><div><small>当たれば</small><b>'+yen(r10(Math.min.apply(null,fys)))+'〜<wbr>'+yen(r10(Math.max.apply(null,fys)))+'</b></div></div>'+
     '<table><thead><tr><th>買い目</th><th>確率</th><th>推定払戻</th></tr></thead><tbody>'+
     FS.map(function(x,i){var hf=ord?hitFor(x.t,ord):null;return'<tr'+(hf&&hf(x.k)?' class="hit"':'')+'><td><span class="tag rl r'+x.role+'">'+FRN[x.role]+'</span><small>'+TNAME[x.t]+'</small> '+combo(x.k,TYPES[x.t].sep)+'</td><td>'+pct(x.p)+'</td><td>'+yen(r10(fys[i]))+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty">このレースには、トリガミにならない目が見つかりませんでした。</div>')+
-    '<div class="mline">確率が同じくらい（'+FVL[fb]+'）のレースを'+fn+'点で買った検証：的中 <b>約'+fv[0]+'%</b>・回収率 約'+fv[1]+'%</div>'+
-    '<div class="hit-lv zno">1点100円ずつ。券種をまぜて、「まだ拾えていない結果」をいちばん多く拾える目から選んでいます（同じ結果で重なる目を減らす）。<b>本線</b>＝当てにいく目、<b>渾身</b>＝いちばん来やすい3連単、<b>万舟</b>＝推定払戻1万円以上の3連単（万舟率25%以上のレースだけ入ります）。推定払戻が使うお金より少ない目（トリガミ）は入れていません。★はこのカードの当たりやすさ（確率60%以上で★5）。検証では3点がいちばん当たり（的中 約55%・回収率 約81%）、5点は 約51%・約80%、10点は 約49%・約76%でした。点数を増やすほどトリガミになる目を外すので、当たりやすさは増えません。回収率はどれも100%未満です。</div></div>';
+    '<div class="mline">確率が同じくらい（'+(fm?FVL1[Math.min(fb,2)]:FVL[fb])+'）のレースを'+fn+'点で買った検証：的中 <b>約'+fv[0]+'%</b>・回収率 約'+fv[1]+'%</div>'+
+    '<div class="hit-lv zno">1点100円ずつ。券種をまぜて、「まだ拾えていない結果」をいちばん多く拾える目から選んでいます（同じ結果で重なる目を減らす）。<b>本線</b>＝当てにいく目、<b>渾身</b>＝いちばん来やすい3連単、<b>万舟</b>＝推定払戻1万円以上の3連単。推定払戻が使うお金より少ない目（トリガミ）は入れていません。★はこのカードの当たりやすさ（'+(fm?'確率50%以上':'確率60%以上')+'で★5）。'+(fm?'<b>万舟の目を必ず1点入れています</b>（10点は2点）。検証では5点で的中 約44%・回収率 約79%、万舟が当たったのは約400レースに1回でした。「◎だけ」にすると万舟の目はほとんど入らなくなりますが、的中は 約51%（回収率 約80%）に上がります。':'万舟の目は、万舟率25%以上のレースだけ入ります。検証では3点 的中 約55%・回収率 約81%、5点 約51%・約80%、10点 約49%・約76%でした。')+'点数を増やすほどトリガミになる目を外すので、当たりやすさは増えません。回収率はどれも100%未満です。</div></div>';
   /* (1) 本線: 3連複4点 */
   var F4=C.trio.slice(0,4),fk=calK('f'),fpa=0,hfF=ord?hitFor('trio',ord):null,fy=F4.map(function(c){return slimPay('trio',c,od)*100});F4.forEach(function(c){fpa+=c.p*fk});fpa=Math.min(fpa,.99);
   $('mainBody').innerHTML='<div class="group pgrp"><div class="g-head"><h3>本線（3連複4点）</h3><span class="stars big" aria-label="自信度'+G.star+'">'+stars(G.star)+'</span></div>'+met3(400,fpa,fy)+
@@ -1396,6 +1402,7 @@ document.addEventListener('click',function(e){
   b=e.target.closest('[data-kb]');if(b){S.kb=+b.dataset.kb;save();render();return}
   b=e.target.closest('[data-mn]');if(b){S.mn=+b.dataset.mn;save();render();return}
   b=e.target.closest('[data-rn]');if(b){S.rn=+b.dataset.rn;save();drawPick();render();return}
+  b=e.target.closest('[data-fm]');if(b){S.fm=+b.dataset.fm;save();drawPick();render();return}
   b=e.target.closest('[data-fn]');if(b){S.fn=+b.dataset.fn;save();drawPick();render();return}
   b=e.target.closest('[data-en]');if(b){S.en=+b.dataset.en;save();render();return}
   b=e.target.closest('[data-slt],[data-slg],[data-slm],[data-slk]');if(b){var sl=slimSt(),bd=b.dataset;if(bd.slt)sl.t=bd.slt;else if(bd.slg)sl.g[sl.t]=+bd.slg;else if(bd.slm)sl.mx=+bd.slm;else sl.keep=bd.slk=='1';S.sl=sl;save();render();return}
@@ -1849,14 +1856,14 @@ function drawStats(){
   body.innerHTML=html+tm;
 }
 function rankRows(){
-  var day=RACES.days[PK.day],key=RACES.updated+'|'+day.date+'|'+(PINFO&&PINFO.fitted)+'|'+fiveN();
+  var day=RACES.days[PK.day],key=RACES.updated+'|'+day.date+'|'+(PINFO&&PINFO.fitted)+'|'+fiveN()+'|'+fiveM();
   if(RCACHE.key==key)return RCACHE.rows;
   var rows=[];
   day.venues.forEach(function(v){var in1=55;VENUES.forEach(function(x){if(x[0]==v.name)in1=x[1]});
     v.races.forEach(function(r){
       var R=predict(r.boats.map(function(b){return{w:b.w,l:b.l,m:b.m,st:b.st,ex:null,x:b.x}}),in1),p=R.M.p,fav=0;
       p.forEach(function(x,i){if(x>p[fav])fav=i});
-      var mn=manshuProb(R.C.tri),G=raceGrade(R.C,mn);rows.push({jcd:v.jcd,venue:v.name,no:r.no,close:r.close,title:r.title,fav:fav,fp:p[fav],man:mn,f5:fivePick(R.C,fiveN(),mn,null).pa,e3:ex3p(R.C),e3k:R.C.ex.slice(0,3),G:G,top:R.C.tri[0],q3:R.C.quin.slice(0,3),q3p:R.C.quin.slice(0,3).reduce(function(s,c){return s+c.p},0),f4:R.C.trio.slice(0,4),f4p:R.C.trio.slice(0,4).reduce(function(s,c){return s+c.p},0),t6:R.C.tri.slice(0,6),t6p:R.C.tri.slice(0,6).reduce(function(s,c){return s+c.p},0),hon6:R.C.tri.slice(0,S.n.tri[0]).map(function(c){return c.k.map(function(x){return x+1}).join('')}),sig:zbSignal(R.C)});
+      var mn=manshuProb(R.C.tri),G=raceGrade(R.C,mn);rows.push({jcd:v.jcd,venue:v.name,no:r.no,close:r.close,title:r.title,fav:fav,fp:p[fav],man:mn,f5:fivePick(R.C,fiveN(),mn,null,fiveM()).pa,e3:ex3p(R.C),e3k:R.C.ex.slice(0,3),G:G,top:R.C.tri[0],q3:R.C.quin.slice(0,3),q3p:R.C.quin.slice(0,3).reduce(function(s,c){return s+c.p},0),f4:R.C.trio.slice(0,4),f4p:R.C.trio.slice(0,4).reduce(function(s,c){return s+c.p},0),t6:R.C.tri.slice(0,6),t6p:R.C.tri.slice(0,6).reduce(function(s,c){return s+c.p},0),hon6:R.C.tri.slice(0,S.n.tri[0]).map(function(c){return c.k.map(function(x){return x+1}).join('')}),sig:zbSignal(R.C)});
     })});
   RCACHE={key:key,rows:rows};return rows;
 }
