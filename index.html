@@ -296,10 +296,10 @@ tr.hit td:first-child::after{display:block;width:max-content;margin:3px 0 0}
   </div></details>
   </div></details>
   <div class="group res" id="resBox" hidden>
-    <div class="g-head"><h3>結果を入れる（答え合わせ）</h3><span class="muted" id="resState"></span></div>
+    <div class="g-head"><h3>答え合わせ（結果）</h3><span class="muted" id="resState"></span></div>
     <div class="res-in">
       <div class="res-slots" aria-live="polite"><span id="rs0">?</span><s>-</s><span id="rs1">?</span><s>-</s><span id="rs2">?</span></div>
-      <p class="muted" style="margin:0">1着・2着・3着の順に、艇番を押してください。</p>
+      <p class="muted" style="margin:0">公式の結果は翌朝に自動で入ります。すぐ見たいときは、1着・2着・3着の順に艇番を押してください。</p>
       <div class="res-lanes" id="resLanes"></div>
       <div class="row">
         <div class="field" style="flex:1 1 150px"><label for="resPay" id="resPayLabel">払戻金（3連単・100円あたり）</label><input id="resPay" class="num" type="number" inputmode="numeric" min="100" step="10" placeholder="例 830"></div>
@@ -397,6 +397,7 @@ tr.hit td:first-child::after{content:"的中";margin-left:6px;font-family:var(--
       <button type="button" data-span="30" aria-pressed="false">30日</button>
       <button type="button" data-span="90" aria-pressed="false">90日</button>
     </div>
+    <div id="viewBody" style="margin-top:12px"></div>
     <div id="statsBody" style="margin-top:12px;display:flex;flex-direction:column;gap:14px"></div>
   </div>
 </section>
@@ -1476,7 +1477,7 @@ function drawRes(rows,pt,hf,RS){
   $('resLanes').innerHTML=[1,2,3,4,5,6].map(function(n){return'<button type="button" class="l'+n+'" data-lane="'+n+'"'+(ord.indexOf(n)>=0||ord.length>=3?' disabled':'')+' aria-label="'+n+'号艇">'+n+'</button>'}).join('');
   $('resPayLabel').textContent='払戻金（'+TNAME[S.type]+'・100円あたり）';
   var pay=RS&&RS.pay&&RS.pay[S.type];if(RS&&document.activeElement!==$('resPay'))$('resPay').value=pay||'';
-  $('resState').textContent=RS?'保存済み（この端末）':'';
+  $('resState').textContent=RS?(RS.auto?'公式の結果を自動で入れました':'保存済み（この端末）'):'';
   var out=$('resOut');
   if(!hf){out.hidden=true;return}
   var cost=rows.length*100,hitN=rows.filter(function(r){return hf(r.k)}).length,lab=pt=='man'?'万舟フォーメーション':TNAME[pt]+' '+rows.length+'点';
@@ -1485,9 +1486,28 @@ function drawRes(rows,pt,hf,RS){
   else h+='<span class="muted">払戻金を入れると収支が出ます</span>';
   out.innerHTML=h;out.hidden=false;
 }
-function setRes(ord,pay){if(!S.pick)return;var d=RES[S.pick.date]=RES[S.pick.date]||{},k=resKey(S.pick);
+function setRes(ord,pay,quiet){if(!S.pick)return;var d=RES[S.pick.date]=RES[S.pick.date]||{},k=resKey(S.pick);
   if(!ord){delete d[k];RTMP=[];$('resPay').value=''}else{var cur=d[k]||{ord:ord,pay:{}};cur.ord=ord;if(pay!==undefined){cur.pay=cur.pay||{};if(pay)cur.pay[S.type]=pay;else delete cur.pay[S.type]}cur.at=Date.now();var PJ=preds();(function(){var VP=valPicks((PJ.D&&S.day.use!='app'?PJ.D:PJ.A).C.tri).filter(function(c){return c.buy});if(!VP.length){delete cur.val;return}var w=VP.filter(function(c){return hitMatch('tri',c.k,ord)})[0];cur.val={n:VP.length,ret:w?Math.round((cur.pay&&cur.pay.tri)||w.o*100):0}})();cur.app=judge(PJ.A,ord);cur.day=PJ.D?judge(PJ.D,ord):null;cur.info=PJ.D?{wind:S.day.wind,ws:S.day.ws,wave:S.day.wave,crs:S.day.crs,xst:S.day.xst,ex:S.boats.map(function(b){return b.ex})}:null;d[k]=cur}
-  saveRes();render();}
+  saveRes();if(!quiet)render();}
+/* 見たレースの答え合わせ（自動）: 開いたレースを端末に覚え、翌朝に入る公式結果（data/picks の [6] と [10]）で自動判定。公式サイトへは取りに行かない */
+var VKEY='funaken-viewed-v1',VIEW={},VRES={};try{VIEW=JSON.parse(localStorage.getItem(VKEY))||{}}catch(e){VIEW={}}
+function viewAdd(){if(!S.pick||S.sample)return;var d=String(S.pick.date),k=resKey(S.pick),a=VIEW[d]=VIEW[d]||[];if(a.indexOf(k)>=0)return;a.push(k);var ks=Object.keys(VIEW).sort();while(ks.length>10)delete VIEW[ks.shift()];try{localStorage.setItem(VKEY,JSON.stringify(VIEW))}catch(e){}}
+function loadView(){var t=jstNow().ymd;Object.keys(VIEW).filter(function(d){return d<t}).sort().slice(-3).forEach(function(d){
+  getJSON('picks/'+d+'.json').then(function(x){if(!x||!x.r)return;var m={};x.r.forEach(function(r){if(r[6]&&r[6][0])m[r[0]+'-'+r[1]]=r});VRES[d]=m;render();if(!$('s-rank').hidden)drawStats()}).catch(function(){})})}
+function autoRes(){if(!S.pick||S.sample||curRes())return;var m=VRES[String(S.pick.date)],r=m&&m[resKey(S.pick)];if(!r)return;
+  setRes(r[6][0].split('').map(Number),undefined,true);var c=curRes();if(!c)return;c.pay={tri:r[6][1]||0};if(r[10]){c.pay.trio=r[10][0]||0;c.pay.ex=r[10][1]||0;c.pay.quin=r[10][2]||0}c.auto=1;saveRes()}
+function viewHtml(){var ds=Object.keys(VRES).sort().reverse(),rows=[],kn=(KB.indexOf(S.kb)>=0?S.kb:300)/100;
+  function srt(z){return z.split('').sort().join('')}
+  function tg(lab,ok,y){return'<span class="tag '+(ok?'solid':'tg')+'" style="display:inline-block;white-space:nowrap;margin:2px 0">'+lab+(ok?' ○'+(y?' '+yen(y):''):' ×')+'</span> '}
+  ds.forEach(function(d){(VIEW[d]||[]).forEach(function(k){var r=VRES[d][k];if(!r)return;var w=r[6][0],p3=r[6][1]||0,q=r[10]||[0,0,0],h='';
+    if(r[12]&&r[12][1]){var y=0;r[12][1].forEach(function(x){if(x[0]=='tri'){if(x[1]==w)y+=p3}else if(x[0]=='trio'){if(srt(x[1])==srt(w))y+=q[0]}else if(x[0]=='ex'){if(x[1]==w.slice(0,2))y+=q[1]}else if(srt(x[1])==srt(w.slice(0,2)))y+=q[2]});h+=tg('この5点',y>0,y)}
+    if(r[7]&&r[7].f){var f=r[7].f.slice(0,4).some(function(c){return srt(c[0])==srt(w)});h+=tg('本線',f,f?q[0]:0)}
+    if(r[7]&&r[7].t){var t=r[7].t.slice(0,kn).some(function(c){return c[0]==w});h+=tg('渾身'+kn+'点',t,t?p3:0)}
+    var o=OWN[d]&&OWN[d][k];if(o&&o.g&&o.g.length==3){var L=ownExpand(o).map(function(z){return z.split('').map(function(i){return +i+1}).join('')});if(L.length){var oh=L.indexOf(w)>=0;h+=tg('自分'+L.length+'点',oh,oh?p3:0)}}
+    var jn=k.split('-');rows.push('<tr><td><b>'+esc((VENUES[jn[0]-1]||[''])[0])+' '+jn[1]+'R</b><br><small class="muted">'+(+d.slice(4,6))+'/'+(+d.slice(6,8))+'</small></td><td>'+combo(w.split('').map(function(i){return i-1}),'-')+'<br><small>'+yen(p3)+'</small></td><td style="white-space:normal;text-align:left;line-height:1.5">'+h+'</td></tr>')})});
+  var has=Object.keys(VIEW).length;
+  return'<div class="group"><div class="g-head"><h3>見たレースの答え合わせ（自動）</h3></div>'+(rows.length?'<div class="st-tbl fit"><table><thead><tr><th>レース</th><th>結果（3連単）</th><th style="text-align:left">朝の買い目の判定</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<div class="empty" style="border-top:0">'+(has?'開いたレースの結果が、まだ入っていません。':'まだありません。')+'</div>')+
+    '<div class="hit-lv zno">予想タブで開いたレースを端末が覚えておき、公式の結果が入ると自動で判定します（入力はいりません）。<b>結果が入るのは翌朝</b>（朝6時半ごろの自動更新）です。判定は、その日の朝にアプリが出していた買い目（当日情報なし）と、「自分で予想する」に入れた目です。直近3日分。</div></div>'}
 function argmax(p){var f=0;p.forEach(function(x,i){if(x>p[f])f=i});return f}
 function sumPred(R){var p=R.M.p,fav=argmax(p),T=TYPES[S.type],list=R.C[S.type],hon=list[0],hk={};hk[hon.k.join('')]=1;
   var ana=pickAna(list,S.type=='tri'||S.type=='ex',fav,hk,T.th,1).picks[0];
@@ -1533,7 +1553,7 @@ function render(){
   $('mMan').textContent=pct(man);$('mManBar').style.width=(man*100)+'%';
   $('wins').innerHTML=p.map(function(x,i){return'<div class="win">'+chip(i)+'<span class="nm">'+esc(S.boats[i].name||(i+1)+'号艇')+'</span><div class="track"><i style="width:'+(x/p[fav]*100)+'%"></i></div><span class="pc">'+pct(x)+'</span></div>'}).join('');
 
-  var RS=curRes();
+  viewAdd();autoRes();var RS=curRes();
   var vj=null;VENUES.forEach(function(v,i){if(v[0]==S.venue)vj=i+1});var vs=vj&&vstOf(vj),vl=$('vstLine');
   vl.hidden=!vs;if(vs)vl.innerHTML=(vs.good?'<b class="aff">◎</b> ':'')+esc(S.venue)+'でのアプリの成績：本線（3連複4点）の的中 <b>'+pct(vs.f4)+'</b>（全場 '+pct(vs.f4a)+'）・'+vs.n.toLocaleString()+'レース'+(vs.few?'（参考）':'')+(vs.good?'　相性のよい場':vs.bad?'　当たりにくい場':'');
   drawRoi(RS);drawPred(PR,useDay,R,fav,RS);drawVal(C.tri,RS);drawCourse();
@@ -1759,7 +1779,7 @@ function roiStats(need,rate,roi,sum,md){
   return h;
 }
 function drawStats(){
-  var tm=todayManual();
+  var tm=todayManual();$('viewBody').innerHTML=viewHtml();
   document.querySelectorAll('#statsSpan button').forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.span==SSPAN)});
   var body=$('statsBody');
   if(PLOG===undefined){PLOG=null;getJSON('params_log.json').then(function(d){PLOG=Array.isArray(d)?d:[];if(!$('s-rank').hidden)drawStats()}).catch(function(){PLOG=[]})}
@@ -1898,7 +1918,7 @@ function loadParams(){
     if(applyParams(d)){try{localStorage.setItem(PKEY,JSON.stringify(d))}catch(e){}render();drawRank()}}).catch(function(){});
 }
 loadParams();
-loadRaces();loadRacers();loadVst();loadRoi();loadMan();$('otherBox').addEventListener('toggle',function(){render()});if(!$('s-rank').hidden)drawStats();
+loadRaces();loadRacers();loadVst();loadRoi();loadMan();loadView();$('otherBox').addEventListener('toggle',function(){render()});if(!$('s-rank').hidden)drawStats();
 document.addEventListener('visibilitychange',function(){if(!document.hidden)loadRaces()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
