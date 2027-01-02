@@ -151,7 +151,9 @@ input,select,textarea{font-size:16px!important}
 
 <style>
 .cgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}.cgrid input{width:100%;padding:8px 0;text-align:center}.chobtn{display:flex;align-items:center;justify-content:center;height:44px;padding:0 12px;cursor:pointer}
-.dgrid{display:grid;grid-template-columns:26px minmax(0,1fr) 52px 66px 66px;gap:6px;align-items:center}
+.dgrid{display:grid;grid-template-columns:26px minmax(0,1fr) 46px 62px 62px 26px;gap:5px;align-items:center}
+.dgrid.xg{grid-template-columns:26px 50px minmax(0,1fr) minmax(0,1fr) 46px}.dgrid .xf{display:flex;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:700;color:#c2410c}.dgrid input[type=checkbox]{height:22px;width:22px;padding:0;flex:none}
+.exconf{border:2px solid var(--accent);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}.exconf input.miss,.exconf select.miss{border:2px solid var(--rough)}
 .dgrid.hd{font-size:11px;color:var(--muted);text-align:center}
 .dgrid input{height:40px;width:100%;padding:0 4px;border:1px solid var(--line);border-radius:7px;background:var(--soft);text-align:center;font-family:var(--f-num);font-size:16px}
 .dgrid input.chg{border:2px solid var(--rough)}
@@ -191,13 +193,19 @@ tr.hit td:first-child::after{display:block;width:max-content;margin:3px 0 0}
     <div class="field" style="flex:1 1 120px"><label for="day-ws">風速（m）</label><input id="day-ws" class="num" type="number" inputmode="decimal" min="0" step="1"></div>
     <div class="field" style="flex:1 1 120px"><label for="day-wave">波高（cm）</label><input id="day-wave" class="num" type="number" inputmode="decimal" min="0" step="1"></div>
   </div>
+  <div class="row">
+    <div class="field" style="flex:1 1 80px"><label for="day-temp">気温（℃）</label><input id="day-temp" class="num" type="number" inputmode="decimal" step="0.1"></div>
+    <div class="field" style="flex:1 1 80px"><label for="day-wt">水温（℃）</label><input id="day-wt" class="num" type="number" inputmode="decimal" step="0.1"></div>
+    <div class="field" style="flex:1 1 80px"><label for="day-sky">天候</label><select id="day-sky"><option value="">－</option><option>晴</option><option>曇り</option><option>雨</option><option>雪</option><option>霧</option></select></div>
+  </div>
   <div class="sub">各艇の直前情報</div>
-  <div class="dgrid hd"><span>艇</span><span style="text-align:left">選手</span><span>進入</span><span>展示タイム</span><span>展示ST</span></div>
+  <div class="dgrid hd"><span>艇</span><span style="text-align:left">選手</span><span>進入</span><span>展示タイム</span><span>展示ST</span><span>F</span></div>
   <div class="dgrid" id="dayRows"></div>
   <label class="btn chobtn" for="exFile">直前情報をスクショから読み取る</label><input id="exFile" type="file" accept="image/*" multiple hidden>
-  <p id="exMsg" class="muted" style="margin:0" aria-live="polite">「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。1〜6号艇が全部写るように撮ってください（公式サイト boatrace.jp の「直前情報」なら、パソコンは1枚、スマホは「展示タイムの表」と「スタート展示・風速」の2枚）。4枚までまとめて選べます。</p>
+  <div id="exConf" hidden></div>
+  <p id="exMsg" class="muted" style="margin:0" aria-live="polite">「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。1〜6号艇が全部写るように撮ってください（公式サイト boatrace.jp の「直前情報」なら、パソコンは1枚、スマホは「展示タイムの表」と「スタート展示・水面気象情報」の2枚）。4枚までまとめて選べます。読み取った内容は、確認してから反映します。</p>
   <p class="muted" style="margin:0">進入は枠なり（1〜6）が入っています。変わった艇だけ直すと、オレンジの枠になります。</p>
-  <p class="muted" style="margin:0;font-size:12px">過去の公式結果で確かめた効き方：<b>進入コース</b>と<b>展示タイム</b>は予想が良くなることを確認済み（係数も実データで決め直し）。<b>風・波</b>は、はっきりした効果が確かめられなかったので予想の数字は動かしません（荒れ要素チェックには出ます）。<b>展示ST</b>は公式データに無く未検証です。</p>
+  <p class="muted" style="margin:0;font-size:12px">過去の公式結果で確かめた効き方：<b>進入コース</b>と<b>展示タイム</b>は予想が良くなることを確認済み（係数も実データで決め直し）。<b>風・波</b>は、はっきりした効果が確かめられなかったので予想の数字は動かしません（荒れ要素チェックには出ます）。<b>展示ST</b>は公式データに無く未検証です。<b>気温・水温・天候・F（フライング）</b>は記録用で、予想の数字は動かしません（Fの艇の展示STは予想に使いません）。</p>
   <p id="dayWarn" hidden style="margin:0;font-size:13px;font-weight:700;color:var(--rough)">進入コースが重なっています。1〜6が1つずつになるように直してください。</p>
   <div class="sub">超展開データ（スクショから読み取り）</div>
   <p class="muted" style="margin:0">ボートレース日和の「超展開データ」の表を、自分で撮ったスクショから読み取ります。「計測回数」から「その他」までの行が1枚に写るように撮ってください。</p>
@@ -630,7 +638,7 @@ if(!S)S=fresh(true);
 function freshDay(){return{wind:null,ws:null,wave:null,crs:[1,2,3,4,5,6],xst:[null,null,null,null,null,null],use:null,odds:{}}}
 if(!S.day||!S.day.crs)S.day=freshDay();if(!S.day.odds)S.day.odds={};
 var DKEY2='funaken-day-v1',DAYS={};try{DAYS=JSON.parse(localStorage.getItem(DKEY2))||{}}catch(e){DAYS={}}
-function hasDay(){var d=S.day;return!!(d.wind||d.ws!=null||d.wave!=null||d.crs.some(function(c,i){return c!=i+1})||d.xst.some(function(x){return x!=null})||S.boats.some(function(b){return b.ex!=null})||!!(d.cho&&d.cho.n&&d.cho.n.some(function(x){return x&&x[1]>0})))}
+function hasDay(){var d=S.day;return!!(d.wind||d.temp!=null||d.wt!=null||d.sky||(d.xf&&d.xf.some(Boolean))||d.ws!=null||d.wave!=null||d.crs.some(function(c,i){return c!=i+1})||d.xst.some(function(x){return x!=null})||S.boats.some(function(b){return b.ex!=null})||!!(d.cho&&d.cho.n&&d.cho.n.some(function(x){return x&&x[1]>0})))}
 function crsOk(){return S.day.crs.slice().sort().join('')=='123456'}
 function preds(){var in1=S.in1||55;
   var A=predict(S.boats.map(function(b){return{w:b.w,l:b.l,m:b.m,st:b.st,ex:null,x:b.x}}),in1);
@@ -666,7 +674,8 @@ function buildDay(){
     return chip(i)+'<span class="dnm" id="d'+i+'-nm"></span>'+
       '<input id="d'+i+'-crs" type="number" inputmode="numeric" min="1" max="6" step="1" aria-label="'+n+'号艇の進入コース">'+
       '<input id="d'+i+'-ex" type="number" inputmode="decimal" step="0.01" min="0" aria-label="'+n+'号艇の展示タイム">'+
-      '<input id="d'+i+'-xst" type="number" inputmode="decimal" step="0.01" aria-label="'+n+'号艇の展示ST">'}).join('');
+      '<input id="d'+i+'-xst" type="number" inputmode="decimal" step="0.01" aria-label="'+n+'号艇の展示ST">'+
+      '<label class="xf"><input id="d'+i+'-xf" type="checkbox" aria-label="'+n+'号艇はスタート展示でフライング"></label>'}).join('');
 }
 function fillInputs(){
   $('venue').value=S.venue;$('in1').value=S.in1;
@@ -674,8 +683,8 @@ function fillInputs(){
   fillDay();
 }
 function fillDay(){
-  var d=S.day;$('day-ws').value=d.ws==null?'':d.ws;$('day-wave').value=d.wave==null?'':d.wave;
-  S.boats.forEach(function(b,i){$('d'+i+'-crs').value=d.crs[i];$('d'+i+'-ex').value=b.ex==null?'':b.ex;$('d'+i+'-xst').value=d.xst[i]==null?'':d.xst[i];$('d'+i+'-nm').textContent=b.name||(i+1)+'号艇'});
+  var d=S.day;$('day-ws').value=d.ws==null?'':d.ws;$('day-wave').value=d.wave==null?'':d.wave;$('day-temp').value=d.temp==null?'':d.temp;$('day-wt').value=d.wt==null?'':d.wt;$('day-sky').value=d.sky||'';
+  S.boats.forEach(function(b,i){$('d'+i+'-crs').value=d.crs[i];$('d'+i+'-ex').value=b.ex==null?'':b.ex;var xf=d.xf&&d.xf[i];$('d'+i+'-xf').checked=!!xf;$('d'+i+'-xst').value=xf?(xf===true?'':xf):d.xst[i]==null?'':d.xst[i];$('d'+i+'-nm').textContent=b.name||(i+1)+'号艇'});
 }
 function drawDay(){
   var d=S.day;document.querySelectorAll('#windSeg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.wind==d.wind)});
@@ -761,7 +770,7 @@ function choBuild(out){
    前走のSTや今節の平均STと取り違えないよう、同じ行に登録番号があり、間に小数の列が無い表だけを使う。
    登録番号の無い公式サイトの画面は exStartO で読む。
    戻り値 {ex:[6]|null, st:{crs:[6]|null, xst:[6], f:[Fの艇]}|null, regs:[見えた登録番号], ad:画面のアドレスから分かるレース|null} */
-var EX_HELP='「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。1〜6号艇が全部写るように撮ってください（公式サイト boatrace.jp の「直前情報」なら、パソコンは1枚、スマホは「展示タイムの表」と「スタート展示・風速」の2枚）。4枚までまとめて選べます。';
+var EX_HELP='「直前情報」の表（展示タイム）と「スタート展示」の表（進入・展示ST）を読みます。1〜6号艇が全部写るように撮ってください（公式サイト boatrace.jp の「直前情報」なら、パソコンは1枚、スマホは「展示タイムの表」と「スタート展示・水面気象情報」の2枚）。4枚までまとめて選べます。読み取った内容は、確認してから反映します。';
 var EX_LO=6.3,EX_HI=7.3,EX_SPREAD=.6;
 function exNum(t){var m=(t||'').replace(/[^\d.]/g,'').match(/^([67])\.?(\d\d)$/);if(!m)return null;var v=+(m[1]+'.'+m[2]);return v>=EX_LO&&v<=EX_HI?v:null}
 function exCanvas(im,sc){var c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return c}
@@ -928,25 +937,26 @@ function exTimesO(wk,cv,fr,bd){
 }
 /* スタート展示の黄色い線。線の位置でPC版とスマホ版を見分け、STの列の位置（間隔の何倍か）を返す */
 function exStCol(cv,q){
-  var x=cv.getContext('2d'),y0=Math.round(q.ys[0]),H=Math.round(q.p*5),hit=function(m){
-    var a=Math.round(q.x+q.p*(m-.2)),w=Math.round(q.p*.4);if(a+w>cv.width)return 0;
-    var d=x.getImageData(a,y0,w,H).data,best=0;for(var i=0;i<w;i++){var n=0;for(var j=0;j<H;j++){var o=(j*w+i)*4;if(d[o]>200&&d[o+1]>140&&d[o+1]<225&&d[o+2]<130)n++}best=Math.max(best,n)}return best/H};
-  var pc=hit(3.33),sp=hit(5.34);return Math.max(pc,sp)<.5?null:sp>pc?6.72:4.12;
+  var y0=Math.round(q.ys[0]),H=Math.round(q.p*5),a=Math.round(q.x+q.p*2),W=cv.width-a;if(W<q.p||y0+H>cv.height)return null;
+  var d=cv.getContext('2d').getImageData(a,y0,W,H).data,best=0,at=-1;
+  for(var i=0;i<W;i++){var n=0;for(var j=0;j<H;j++){var o=(j*W+i)*4;if(d[o]>200&&d[o+1]>140&&d[o+1]<225&&d[o+2]<130)n++}if(n>best){best=n;at=i}}
+  if(best/H<.5)return null;var L=a+at;
+  return(L-q.x)/q.p<4.3?{cx:L+q.p*.79,w:q.p*1.2}:{cx:L+q.p*1.45,w:Math.min(q.p*1.7,(cv.width-L-q.p*.6)*2)};
 }
 function exStartO(wk,cv,q){
   var col=q&&exStCol(cv,q);if(!col)return null;
-  var p=q.p,cx=q.x+p*col,w=p*1.2,h=p*.55;if(cx+w*.4>cv.width)return null;
+  var p=q.p,cx=col.cx,w=col.w,h=p*.55;if(w<p*.8)return null;
   var I=q.ys.map(function(y){return exStInk(cv,cx,y,w,h)});if(I.filter(Boolean).length<4)return null;
   var A;
-  return exCells(wk,cv,q.ys.map(function(y){return[cx,y,w,h]}),'7','0123456789.FL').then(function(t){A=t;
+  return exCells(wk,cv,q.ys.map(function(y,r){var k=I[r];if(!k)return[cx,-99,w,h];var m=p*.12;return[(k.a+k.b)/2,y,k.b-k.a+m*2,h]}),'7','0123456789.FL').then(function(t){A=t;
     return exCells(wk,cv,q.ys.map(function(y,r){var k=I[r];if(!k)return[cx,-99,w,h];var l=k.b-(k.b-k.a)*(k.red?.62:.8),m=p*.06;return[(l+k.b)/2,y,k.b-l+m*2,h]}),'7','0123456789')}).then(function(B){
-    var xst=[null,null,null,null,null,null],crs=[],F=[];
+    var xst=[null,null,null,null,null,null],crs=[],F=[],fv=[null,null,null,null,null,null];
     q.b.forEach(function(b,r){crs[b]=r+1;if(!I[r])return;
-      if(I[r].red||/[FL]/.test(A[r])){F.push(b+1);return}
-      var m=A[r].match(/^0?\.?(\d\d)$/),v=/^\d\d$/.test(B[r])?B[r]:'';
-      if(m&&v&&m[1]!=v)v='';else v=v||(m&&A[r].indexOf('.')>=0?m[1]:'');   // 2回の読み取りが食い違えば空欄
+      var m=A[r].match(/^[FL]?0?\.?(\d\d)$/),v=/^\d\d$/.test(B[r])?B[r]:'';
+      if(I[r].red||/[FL]/.test(A[r])){F.push(b+1);fv[b]=v&&(!m||m[1]==v)&&+v<=60?+v/100:true;return}
+      if(m&&v&&m[1]!=v)v='';else v=v||(m&&A[r].indexOf('.')>=0?m[1]:'');
       if(v&&+v<=60)xst[b]=+v/100});
-    return{crs:crs,xst:xst,f:F.sort()}});
+    return{crs:crs,xst:xst,f:F.sort(),fv:fv}});
 }
 /* 水面気象情報の風速・波高。白い箱が「左右の2つ・真ん中の風速・その下の左右（水温・波高）」と並ぶ所を探す。戻り値 {ws,wave}|null */
 function exWx(wk,cv,K){
@@ -978,10 +988,36 @@ function exWx(wk,cv,K){
       return k.length&&n[k[0]]>1&&(k.length==1||(n[k[0]]>3&&R.length-n[k[0]]==1))?+k[0]:null});   // 違う数字にも読めたら空欄（6回中1回だけなら多い方）
     return v[0]==null&&v[1]==null?null:{ws:v[0],wave:v[1]}});
 }
+/* 水面気象情報の気温・水温・天候。箱の並びは exWx と同じ（上の左右＝気温・天候、真ん中＝風速、下の左右＝水温・波高）。戻り値 {temp,wt,sky}|null */
+function exWx2(wk,cv,K){
+  var B=K[6].filter(function(o){return o.w/o.h>2.4&&o.w/o.h<4.2&&o.h>16}),up=null,dn=null;
+  function pair(m,s){var r=B.filter(function(r){var d=(r.y-m.y)*s;return d>m.h&&d<m.h*5&&r.x>m.x+m.w*.3&&Math.abs(r.w-m.w)<m.w*.08&&Math.abs(r.h-m.h)<m.h*.15})[0];if(!r)return null;
+    var l=B.filter(function(l){return l!=r&&Math.abs(l.y-r.y)<m.h*.2&&Math.abs(l.x+r.x-2*m.x)<m.w*.1&&Math.abs(l.w-m.w)<m.w*.08})[0];return l?[l,r]:null}
+  B.forEach(function(m){if(up&&dn)return;var u=pair(m,-1),d=pair(m,1);if(u||d){up=up||u;dn=dn||d}});
+  if(!up&&!dn)return null;
+  // 箱の中は「気温3.0℃」。文字の切れ目で分けて、はじめの漢字2文字を飛ばし、小数点の次の1文字までを読む（℃は読まない）
+  function box(o){if(!o)return null;var x0=Math.round(o.x-o.w*.46),W=Math.round(o.w*.92),h=Math.round(o.h*.76),y0=Math.round(o.y-h/2),d=cv.getContext('2d').getImageData(x0,y0,W,h).data,R=[],run=null,t=h,u=0,i,j;
+    for(i=0;i<W;i++){var n=0;for(j=0;j<h;j++)if(d[(j*W+i)*4+1]<150){n++;if(j<t)t=j;if(j>u)u=j}if(n){if(run)run.b=i;else{run={a:i,b:i};R.push(run)}}else run=null}
+    if(R.length<6)return null;var hi=u-t+1,s=0;while(s<R.length&&R[s].a-R[0].a<hi*1.8)s++;var e=-1;for(i=s+1;i<R.length-1;i++)if(R[i].b-R[i].a+1<hi*.18){e=i+1;break}if(e<0)return null;   // 細い「.」の次の1文字まで
+    return{a:x0+R[s].a,b:x0+R[e].b+1,hi:hi,y:y0+(t+u)/2}}
+  var T=[box(up&&up[0]),box(dn&&dn[0])],C=[];
+  [[2,1.5],[3,1.8],[1,1.3]].forEach(function(m){T.forEach(function(c){if(!c){C.push([0,-99,9,9]);return}var a=c.a-m[0],b=c.b+m[0];   // となりの漢字がすぐ横なので、左右の余白はほとんど取らない
+    C.push([(a+b)/2,c.y,b-a,c.hi*m[1]])})});
+  return exCells(wk,cv,C,'7','0123456789.').then(function(t){
+    var v=[0,1].map(function(i){var n={};[t[i],t[i+2],t[i+4]].forEach(function(s){var m=(s||'').match(/^(\d{1,2})\.(\d)$/);if(m&&+m[1]<=45){var k=m[1]+'.'+m[2];n[k]=(n[k]||0)+1}});
+      var k=Object.keys(n).sort(function(a,b){return n[b]-n[a]});return k.length==1&&n[k[0]]>1?+k[0]:null});
+    // 天候: 右上の箱の上の絵。灰色だけなら「曇り」。ほかの絵は見本で確かめていないので空欄
+    var sky=null;if(up){var o=up[1],h=Math.round(o.h*1.9),W=Math.round(o.w*.8),x0=Math.round(o.x-W/2),y0=Math.round(o.y-o.h*.6-h);if(y0>0&&x0+W<=cv.width){
+      var d=cv.getContext('2d').getImageData(x0,y0,W,h).data,g=0,c=0;for(var i=0;i<W*h;i++){var r=d[i*4],G=d[i*4+1],b=d[i*4+2],mx=Math.max(r,G,b),mn=Math.min(r,G,b);if(mx-mn<22&&mx>110&&mx<225)g++;else if(r>200&&b<140&&r>b+70)c++}
+      if(g>W*h*.06&&c<W*h*.004)sky='曇り'}}
+    return v[0]==null&&v[1]==null&&!sky?null:{temp:v[0],wt:v[1],sky:sky}});
+}
 /* スマホ版: 表の上の「締切予定時刻」。アドレスにレース番号が出ないので、選んでいるレースと合うかの確認に使う */
 function exClose(wk,cv,fr){
   if(!fr||!fr.sp)return null;var p=fr.p,y=fr.y0-p*1.96;if(y<p*.3)return null;
-  return exCells(wk,cv,[[fr.x+p*6.2,y,p*1.5,p*.5],[fr.x+p*6.2,y,p*1.6,p*.6]],'7','0123456789:').then(function(t){return /^\d{1,2}:\d\d$/.test(t[0])&&t[0]==t[1]?t[0]:null});
+  // 時刻は帯の右端にそろうので、画面幅で位置が変わる。場所を変えて読み、読めたものが全部同じで2回以上のときだけ使う
+  return exCells(wk,cv,[[fr.x+p*6.2,y,p*1.5,p*.5],[fr.x+p*6.2,y,p*1.6,p*.6],[fr.x+p*6.55,y,p*1.5,p*.5],[fr.x+p*6.55,y+p*.04,p*1.4,p*.42],[fr.x+p*6.55,y+p*.04,p*1.6,p*.6]],'7','0123456789:').then(function(t){
+    var v=t.filter(function(x){return /^\d{1,2}:\d\d$/.test(x||'')});return v.length>1&&v.every(function(x){return x==v[0]})?v[0]:null});
 }
 /* 画面の上に写ったアドレス（rno=レース番号&jcd=場&hd=日付）から、どのレースの画面かを読む。
    切り出し方を変えて読み、2回同じになったときだけ使う。「&」は「8」と読まれやすい。戻り値 {no,jcd,date}|null */
@@ -1008,7 +1044,7 @@ function exRead(file,my){
     return Tesseract.createWorker('eng',1,opt).then(function(w){wk=w;var K=exComps(cv),bd=exBadges(K),fr=exFrame(K),o={ex:null,st:null,regs:[],ad:null,wx:null,close:null};
       // まず公式サイトの画面として読む
       return Promise.resolve(fr?exTimesO(wk,cv,fr):null).then(function(v){return v||exTimesO(wk,cv,null,bd)}).then(function(v){o.ex=v;return exStartO(wk,cv,bd)})
-      .then(function(v){o.st=v;return exWx(wk,cv,K)}).then(function(v){o.wx=v;return exAddr(wk,im)}).then(function(v){o.ad=v;return exClose(wk,cv,fr)})
+      .then(function(v){o.st=v;return exWx(wk,cv,K)}).then(function(v){o.wx=v;return exWx2(wk,cv,K)}).then(function(v){if(v){o.wx=o.wx||{ws:null,wave:null};o.wx.temp=v.temp;o.wx.wt=v.wt;o.wx.sky=v.sky}return exAddr(wk,im)}).then(function(v){o.ad=v;return exClose(wk,cv,fr)})
       .then(function(v){o.close=v;return o.ex||o.st||(o.wx&&!fr)?o:exGeneral(o)})});
     // ほかの画面（登録番号のある表）: 画像全体の数字の位置から探す
     function exGeneral(o){
@@ -1021,6 +1057,45 @@ function exRead(file,my){
   }).then(function(r){URL.revokeObjectURL(url);if(wk)wk.terminate();return r},function(e){URL.revokeObjectURL(url);if(wk)wk.terminate();throw e});
 }
 /*EXR-END*/
+/* 読み取った内容を入力欄に並べ、確認してから反映する（v43）。空欄＝読めなかった項目で、空欄のまま反映すると今の値を変えない */
+var EXP=null,EX_SKY=['晴','曇り','雨','雪','霧'];
+function exHide(){EXP=null;$('exConf').hidden=true;$('exConf').innerHTML=''}
+function exShow(P){EXP=P;
+  var ex=P.ex,st=P.st,wx=P.wx||{},miss=[],v=function(x){return x==null?'':x};
+  var rows=[0,1,2,3,4,5].map(function(i){var n=i+1,f=st&&st.fv?st.fv[i]:null,e=ex?ex[i]:null,x=st?(f?(f===true?null:f):st.xst[i]):null,c=st&&st.crs?st.crs[i]:null;
+    if(ex&&e==null)miss.push(n+'号艇の展示タイム');if(st&&x==null)miss.push(n+'号艇の展示ST'+(f?'（Fの数字）':''));
+    return chip(i)+'<input id="xc'+i+'-crs" type="number" inputmode="numeric" min="1" max="6" step="1" value="'+v(c)+'" aria-label="'+n+'号艇の進入コース"'+(st&&c==null?' class="miss"':'')+'>'+
+      '<input id="xc'+i+'-ex" type="number" inputmode="decimal" step="0.01" value="'+v(e)+'" aria-label="'+n+'号艇の展示タイム"'+(ex&&e==null?' class="miss"':'')+'>'+
+      '<input id="xc'+i+'-xst" type="number" inputmode="decimal" step="0.01" value="'+v(x)+'" aria-label="'+n+'号艇の展示ST"'+(st&&x==null?' class="miss"':'')+'>'+
+      '<label class="xf"><input id="xc'+i+'-f" type="checkbox"'+(f?' checked':'')+' aria-label="'+n+'号艇はフライング">F</label>'}).join('');
+  if(!ex)miss.push('展示タイムの表（写っていないか、まだ数字が出ていません）');
+  if(!st)miss.push('スタート展示（進入・展示ST）');else if(!st.crs)miss.push('進入コース');
+  [['ws','風速'],['wave','波高'],['temp','気温'],['wt','水温'],['sky','天候']].forEach(function(k){if(wx[k[0]]==null)miss.push(k[1])});
+  function fld(id,lb,val,stp){return'<div class="field" style="flex:1 1 70px"><label for="xc-'+id+'">'+lb+'</label><input id="xc-'+id+'" class="num'+(val==null?' miss':'')+'" type="number" inputmode="decimal" min="0" step="'+stp+'" value="'+v(val)+'"></div>'}
+  $('exConf').innerHTML='<div class="exconf"><b>読み取った内容（まだ反映していません）</b>'+
+    '<div class="dgrid xg hd"><span>艇</span><span>進入</span><span>展示タイム</span><span>展示ST</span><span>F</span></div><div class="dgrid xg">'+rows+'</div>'+
+    '<div class="row">'+fld('ws','風速（m）',wx.ws,1)+fld('wave','波高（cm）',wx.wave,1)+fld('temp','気温（℃）',wx.temp,.1)+fld('wt','水温（℃）',wx.wt,.1)+
+    '<div class="field" style="flex:1 1 70px"><label for="xc-sky">天候</label><select id="xc-sky"'+(wx.sky?'':' class="miss"')+'><option value="">－</option>'+EX_SKY.map(function(k){return'<option'+(k==wx.sky?' selected':'')+'>'+k+'</option>'}).join('')+'</select></div>'+
+    '<div class="field" style="flex:1 1 90px"><label for="xc-wind">風向き（手で選ぶ）</label><select id="xc-wind"'+(S.day.wind?'':' class="miss"')+'><option value="">－</option>'+[['tail','追い風'],['head','向かい風'],['cross','横風'],['calm','無風']].map(function(k){return'<option value="'+k[0]+'"'+(k[0]==S.day.wind?' selected':'')+'>'+k[1]+'</option>'}).join('')+'</select></div></div>'+
+    '<p class="muted" style="margin:0;font-size:13px">'+(miss.length?'<b>読めなかった項目</b>（オレンジの枠・空欄）：'+miss.join('、')+'。分かれば手で入れてください。空欄のまま反映すると、その項目は今の値を変えません。':'全部読めました。')+'<b>風向き</b>は矢印の絵なので読みません。上の「風向き」で選んでください（選ばなくても反映できます）。Fの艇は、展示STの欄にFの数字（F.02なら0.02）を入れてFにチェックします。</p>'+
+    '<div class="row"><button class="btn primary" id="xcOk" type="button" style="flex:2 1 160px">この内容で反映する</button><button class="btn" id="xcNo" type="button" style="flex:1 1 90px;height:46px">やめる</button></div></div>';
+  $('exConf').hidden=false;
+}
+function exApply(){
+  var P=EXP,say=function(t){$('exMsg').textContent=t};if(!P)return;
+  if(S.boats.map(function(b){return b.reg||b.name}).join()!=P.key){exHide();say('レースが変わったので、反映しませんでした。もう一度読み取ってください。');return}
+  var g=function(id){return numOrNull($(id).value)},I=[0,1,2,3,4,5],crs=I.map(function(i){return g('xc'+i+'-crs')}),L=[];
+  if(crs.some(function(c){return c!=null})){
+    if(crs.slice().sort().join('')!='123456'){say('進入は、1〜6が1つずつになるように直してください（分からなければ6艇とも空欄に）。まだ反映していません。');return}
+    S.day.crs=crs;var ch=crs.map(function(c,i){return c!=i+1?(i+1)+'号艇が'+c+'コース':0}).filter(Boolean);L.push('進入は'+(ch.length?ch.join('、')+'。':'枠なり。'))}
+  S.day.xf=S.day.xf||[null,null,null,null,null,null];var F=[];
+  I.forEach(function(i){var e=g('xc'+i+'-ex'),x=g('xc'+i+'-xst'),f=$('xc'+i+'-f').checked;if(e!=null)S.boats[i].ex=e;
+    if(f){S.day.xf[i]=x!=null?x:true;S.day.xst[i]=null;F.push(i+1)}else if(x!=null){S.day.xst[i]=x;S.day.xf[i]=null}});
+  if(F.length)L.push(F.join('・')+'号艇はF（フライング）として記録。');
+  ['ws','wave','temp','wt'].forEach(function(k){var x=g('xc-'+k);if(x!=null)S.day[k]=x});if($('xc-sky').value)S.day.sky=$('xc-sky').value;if($('xc-wind').value)S.day.wind=$('xc-wind').value;
+  S.sample=false;exHide();fillInputs();save();render();say('反映しました。'+L.join('')+(S.day.wind?'':'風向きは手で選んでください。')+P.chk);
+}
+$('exConf').addEventListener('click',function(e){var id=e.target.id;if(id=='xcOk')exApply();else if(id=='xcNo'){exHide();$('exMsg').textContent='やめました。何も変えていません。'}});
 $('exFile').addEventListener('change',function(e){
   var fs=[].slice.call(e.target.files||[],0,4);e.target.value='';if(!fs.length)return;
   var say=function(t){$('exMsg').textContent=t},my=S.boats.map(function(b){return b.reg}),key=function(){return S.boats.map(function(b){return b.reg||b.name}).join()},k0=key();
@@ -1038,19 +1113,11 @@ $('exFile').addEventListener('change',function(e){
     var ng=wr.length?'画像は'+((VENUES[wr[0].ad.jcd-1]||['別の場'])[0])+wr[0].ad.no+'R（'+(+wr[0].ad.date.slice(4,6))+'/'+(+wr[0].ad.date.slice(6))+'）の画面で、アプリで選んでいるレースと違います。その数字は入れていません。レースを選び直してください。':fr?'画像の締切時刻（'+fr.close+'）が、選んでいるレース（'+pk.close+'）と大きく違うので、入れていません。レースを選び直してください。':bad.length?'選んでいるレースと選手の登録番号が合わない画像があり、その数字は入れていません。レースを選び直してください。':'';
     var ex=null,st=null,wx=null;good.forEach(function(r){
       if(r.ex)ex=ex?ex.map(function(v,i){return r.ex[i]==null?v:r.ex[i]}):r.ex;st=r.st||st;
-      if(r.wx)wx={ws:r.wx.ws!=null?r.wx.ws:wx&&wx.ws,wave:r.wx.wave!=null?r.wx.wave:wx&&wx.wave}});
+      if(r.wx){wx=wx||{};['ws','wave','temp','wt','sky'].forEach(function(k){if(r.wx[k]!=null)wx[k]=r.wx[k]})}});
     if(!ex&&!st&&!wx){say(ng||'数字を読み取れませんでした。展示航走が終わる前は、まだ数字が出ていません。出ているのに読めないときは、1〜6号艇の行が全部写るように撮り直すか、手で入れてください。');return}
-    var L=[],miss=function(a){return a.map(function(v,i){return v==null&&!(st&&a==st.xst&&st.f.indexOf(i+1)>=0)?i+1:0}).filter(Boolean)},m;
-    if(ex){ex=ex.map(function(v,i){return v==null?S.boats[i].ex:v});S.boats.forEach(function(b,i){b.ex=ex[i]});m=miss(ex);L.push('展示タイムを入れました。'+(m.length?m.join('・')+'号艇の展示タイムは読めなかったので、手で入れてください。':''))}else L.push('展示タイムは写っていないか、読めませんでした（展示航走が終わる前は、まだ数字が出ていません）。');
-    if(st){S.day.xst=st.xst;m=miss(st.xst);L.push('展示STを入れました。'+(m.length?m.join('・')+'号艇の展示STは読めなかったので、手で入れてください。':'')+(st.f.length?st.f.join('・')+'号艇はF（フライング）などなので空欄です。':''));
-      if(st.crs){S.day.crs=st.crs;var ch=st.crs.map(function(c,i){return c!=i+1?(i+1)+'号艇が'+c+'コース':0}).filter(Boolean);L.push('進入は'+(ch.length?ch.join('、')+'です。':'枠なりです。'))}
-      else L.push('進入は読めなかったので、変わった艇があれば直してください。')}
-    else L.push('スタート展示（進入・展示ST）は写っていないか、読めませんでした。');
-    if(wx){var W=[];if(wx.ws!=null){S.day.ws=wx.ws;W.push('風速'+wx.ws+'m')}if(wx.wave!=null){S.day.wave=wx.wave;W.push('波高'+wx.wave+'cm')}L.push(W.join('・')+'を入れました（風向きは手で選んでください）。')}
-    if(clDiff&&!clDiff.ad&&!clDiff.far)L.push('画面の締切時刻（'+clDiff.close+'）が、アプリの'+pk.close+'と違います。同じレースか確かめてください。');
-    S.sample=false;
-    L.push(good.every(adOk)||(good.some(clOk)&&!clDiff)?(good.every(adOk)?'画面のレースも、選んでいるレースと合っています。':'締切時刻が、選んでいるレースと合っています。'):(good.every(function(r){return hitN(r)>=2})?'選手の登録番号も、選んでいるレースと合っています。':'選んでいるレースのスクショか、確かめてください。'));L.push('数字が画像と同じか見て、違えば直してください。'+ng);
-    fillInputs();save();render();say(L.join(''));
+    var chk=(clDiff&&!clDiff.ad&&!clDiff.far?'画面の締切時刻（'+clDiff.close+'）が、アプリの'+pk.close+'と違います。同じレースか確かめてください。':'')+(good.every(adOk)||(good.some(clOk)&&!clDiff)?(good.every(adOk)?'画面のレースも、選んでいるレースと合っています。':'締切時刻が、選んでいるレースと合っています。'):(good.every(function(r){return hitN(r)>=2})?'選手の登録番号も、選んでいるレースと合っています。':'選んでいるレースのスクショか、確かめてください。'))+ng;
+    exShow({ex:ex,st:st,wx:wx,chk:chk,key:k0});
+    say('読み取りました。まだ反映していません。下の「読み取った内容」を画像と見くらべて、よければ「この内容で反映する」を押してください。'+chk);
   }).catch(function(err){say('読み取りに失敗しました: '+(err&&err.message||err))});
 });
 $('choFile').addEventListener('change',function(e){
@@ -1714,10 +1781,15 @@ document.addEventListener('input',function(e){
   else if(id=='in1')S.in1=numOrNull(e.target.value);
   else if(id=='day-ws')S.day.ws=numOrNull(e.target.value);
   else if(id=='day-wave')S.day.wave=numOrNull(e.target.value);
-  else if(/^d\d-(crs|ex|xst)$/.test(id)){var di=+id.charAt(1),dk=id.slice(3),dv=numOrNull(e.target.value);
+  else if(id=='day-temp')S.day.temp=numOrNull(e.target.value);
+  else if(id=='day-wt')S.day.wt=numOrNull(e.target.value);
+  else if(id=='day-sky')S.day.sky=e.target.value||null;
+  else if(/^d\d-(crs|ex|xst|xf)$/.test(id)){var di=+id.charAt(1),dk=id.slice(3),dv=numOrNull(e.target.value);
     if(dk=='crs')S.day.crs[di]=dv>=1&&dv<=6?Math.round(dv):di+1;
     else if(dk=='ex'){S.boats[di].ex=dv;$('b'+di+'-ex').value=dv==null?'':dv}
-    else S.day.xst[di]=dv;}
+    else{var XF=S.day.xf=S.day.xf||[null,null,null,null,null,null];
+      if(dk=='xf'){if(e.target.checked){XF[di]=S.day.xst[di]!=null?S.day.xst[di]:true;S.day.xst[di]=null}else{S.day.xst[di]=XF[di]&&XF[di]!==true?XF[di]:null;XF[di]=null}}
+      else if(XF[di])XF[di]=dv!=null?dv:true;else S.day.xst[di]=dv}}
   else return;
   save();render();
 });
